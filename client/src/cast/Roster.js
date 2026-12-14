@@ -11,6 +11,7 @@ import { AVATAR_STYLES } from './avatar';
 import { describe } from './cast';
 
 const VESPER_ID = 'vesper';
+const DEFAULT_GUISES = ['moth', 'owl', 'fox', 'lantern'];
 const GUISE_LABELS = { moth: 'Moth', owl: 'Owl', fox: 'Fox', lantern: 'Lantern spirit' };
 const VARIETY_LABELS = { any: 'Surprise me', different: 'Unlike the current cast' };
 const titleCase = (text = '') => text.charAt(0).toUpperCase() + text.slice(1);
@@ -108,10 +109,14 @@ function SummonCard({ varieties, onSummon, summoning, summonError }) {
 }
 
 function Roster({
-  cast, vesper, guises = ['moth', 'owl', 'fox', 'lantern'], varieties = ['any', 'different'],
+  cast, vesper, guises: guiseOptions, varieties = ['any', 'different'],
   avatarStyle, onStyle, mood, onRespin, onDismiss, onKeep, onRecall, onSummon, summoning = false,
   summonError = '', onVesper
 }) {
+  // /api/config sends guises as { moth: 'a pale moth...', ... }; an array of names works too
+  const guises = Array.isArray(guiseOptions) ? guiseOptions
+    : guiseOptions && typeof guiseOptions === 'object' ? Object.keys(guiseOptions)
+      : DEFAULT_GUISES;
   const [open, setOpen] = useState(null); // a member id, VESPER_ID, 'summon', or null
   const cardRef = useRef(null);
   const panelId = useId();

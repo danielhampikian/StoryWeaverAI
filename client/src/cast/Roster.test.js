@@ -86,6 +86,12 @@ test("Vesper's card changes guise, look and rest", () => {
   expect(handlers.onVesper).toHaveBeenCalledWith({ resting: true });
 });
 
+test("Vesper's guises can come from the server config's description map", () => {
+  setup({ guises: { heron: 'a tall heron', moth: 'a pale moth' } });
+  fireEvent.click(screen.getByRole('button', { name: /Vesper/ }));
+  expect(screen.getAllByRole('radio', { name: /Heron|Moth/ })).toHaveLength(2);
+});
+
 test('switching the portrait style redraws everyone', () => {
   const { handlers, rerender, props } = setup();
   const before = document.querySelector('img.portrait').getAttribute('src');

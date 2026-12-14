@@ -12,7 +12,9 @@ const config = {
   configError: null,
   defaultSystemPrompt: 'You are StoryWeaver.',
   formatInstructions: 'End with CHOICES:',
-  maxHistoryMessages: 16
+  maxHistoryMessages: 16,
+  narrator: { name: 'Vesper', guises: { moth: 'a pale moth', owl: 'a small grey owl', fox: 'a silver fox', lantern: 'a lantern flame' } },
+  varieties: ['any', 'different', 'human', 'robot', 'spirit']
 };
 
 const turnResponse = (text, choices, userMessage = 'Begin the story.') => ({
