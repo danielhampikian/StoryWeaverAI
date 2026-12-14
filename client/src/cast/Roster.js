@@ -130,6 +130,16 @@ function Roster({
   const selected = cast.find(m => m.id === open);
   const pending = cast.some(m => m.status === 'arriving' || m.status === 'leaving');
 
+  // Escape closes the open card and hands focus back to the portrait that opened it,
+  // so keyboard readers never lose their place in the strip.
+  const sectionRef = useRef(null);
+  const onKeyDown = (event) => {
+    if (event.key !== 'Escape' || !open) return;
+    event.stopPropagation();
+    sectionRef.current?.querySelector('.tile__button[aria-expanded="true"]')?.focus();
+    setOpen(null);
+  };
+
   const tile = ({ id, character, spin, status = 'active', label, extraClass = '' }) => (
     <li key={id} className={`tile tile--${status} ${extraClass}`.trim()}>
       <button
@@ -147,7 +157,7 @@ function Roster({
   );
 
   return (
-    <section className="roster" aria-label="Cast and companions">
+    <section className="roster" aria-label="Cast and companions" ref={sectionRef} onKeyDown={onKeyDown}>
       <ul className="roster__strip">
         {tile({
           id: VESPER_ID,

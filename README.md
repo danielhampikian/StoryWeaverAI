@@ -6,6 +6,7 @@ StoryWeaverAI is an interactive storytelling app: you step through a door, choos
 ### Features
 - Turn-by-turn interactive stories: pick one of three suggested choices or type your own move
 - **Vesper**, a dream-world companion who talks with you while the storyteller writes. Answer her questions and your details ("threads") get woven into the next scene
+- **A living cast with hand-drawn-by-code portraits**: every character, including ones the story introduces on the fly, gets a little portrait generated on your device (no image AI, no extra requests). Give anyone a new look, write them out, summon more companions of any variety, change Vesper's guise, or switch the whole cast between four art styles
 - **The dream field**: a living fluid / flame-fractal background that ripples when you touch it and surges while the AI is dreaming
 - **The Loom**: an instrument invented for this app. Draw across ten threads of light to play notes that are always in tune, record a looping phrase, and let the loop's mood score the story
 - A readable, scrolling story transcript with copy and download (.txt)
@@ -29,6 +30,8 @@ npm start       # serves the app and the API on PORT (default 5000)
 ```
 Open http://localhost:5000. Any path that isn't `/api/...` gets the React app, so reloads and deep links work.
 
+**Security:** in production the server sends strict security headers (via helmet), including a Content-Security-Policy that only allows this site plus Google Fonts; the React build's inline startup script is allowed by its exact hash. Story, continue and narrator requests are rate limited per visitor (12 per minute and 200 per day by default) so a stranger can't burn through your free AI quota, and other API calls get a looser flood limit. Tune them with `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` and `RATE_LIMIT_API_PER_MINUTE` (see `node-server/.env.example`). Behind a proxy such as Heroku, `TRUST_PROXY=1` (the production default) lets the limits see real visitor addresses. Request bodies are size-capped (1 MB) and validated, and provider errors reach the reader as friendly messages without leaking keys or stack traces.
+
 **Deploying (e.g. Heroku):** the root `package.json` and `Procfile` are set up for it. Create the app, set the config vars (`AI_PROVIDER=openrouter` and `OPENROUTER_API_KEY`, see below), and push. Heroku runs `heroku-postbuild` (the build above) and then `npm start`. Any Node host works the same way: run `npm run build`, then `npm start`, and set `PORT` and the provider variables in its environment instead of a `.env` file.
 
 ### Real AI stories for free with OpenRouter (recommended)
@@ -48,6 +51,14 @@ The default model is a free one (`google/gemma-4-31b-it:free`). When a free mode
 - **Vesper** asks small questions while you wait: a sound that feels safe, a name, a fear, a secret one of your characters keeps. Your answer becomes a *thread* that rides along with the next story request, and the passage it lands in is marked "Woven in". You can remove a waiting thread before it's sent. Ask Vesper a question (end it with `?`) and she answers without weaving it in. Her replies are instant and local; tick **Vesper dreams aloud** to have the AI answer in her voice too (each reply uses one free request).
 - **The Loom** sits at the bottom of the story. Drag across the threads (or press A S D F G H J K L ;) to play. Every thread is on the chosen scale (Dawn, Dusk, Tide, Strange), so nothing sounds wrong. Press **Record a loop**, play a phrase, and it repeats, rippling the water each time. With **Let the loop score the story** on, a few words describing your loop's mood (e.g. "slow, low, dusky") go to the storyteller as the scene's soundtrack. Mute, volume and Hide are right there; sound only starts after you touch something.
 
+### Your cast
+The row of portraits under the story title is your cast. Vesper comes first, then everyone in the story, then **+ Summon**.
+- **Click a portrait** to manage that companion: **New look** redraws them (same character, new face), **Write out** sends them out of the story in the next scene (**Cancel** or **Call back** undoes it), and Vesper can change **guise** (moth, owl, fox, lantern spirit) or **rest** if you'd rather play in quiet.
+- **+ Summon** asks for 1 to 3 new companions of a variety you choose (human, robot, alien, animal, mutant, spirit, fae, "any", or "different from who's here"). Names come instantly from the server, free. They show a dashed outline until the next scene, when the storyteller writes them in.
+- When the storyteller introduces someone new on its own, they join the cast with a fresh portrait automatically.
+- **Portrait style** switches everyone between Portrait, Ink, Sigil and Bloom. Your choice, and Vesper's look, are remembered on this device.
+- Exports list only the cast still in the story.
+
 ### How it works
 - **Server (`node-server/`)**: Express app. `storyRoutes.js` handles `/api/story/start`, `/api/story/continue`, `/api/narrator` and `/api/config`, and in production `server.js` also serves `client/build`.
 - **Prompts (`node-server/prompts.js`)**: every piece of text the AI sees lives here. It holds the default system prompt, the opening and continuation instructions, how threads and loop moods are phrased for the storyteller, Vesper's persona, and the parser that pulls the suggested choices out of a reply. Edit this file to change the storyteller's voice.
@@ -57,6 +68,12 @@ The default model is a free one (`google/gemma-4-31b-it:free`). When a free mode
   - `dream/` holds the shared `FlowField` (where the swirls are and how strong) and `DreamField`, which renders it as a WebGL fluid simulation. It falls back to 2D canvas glows, or to a still frame with reduced motion.
   - `loom/` holds the scales and loop recorder (`loom.js`), the Web Audio synth (`loomEngine.js`), and `dreamController.js`, which couples sound and water both ways: notes stir the fluid, swirling water makes notes shimmer, the fluid's energy swells a drone, and the music's loudness pulses the field.
   - `companion/` holds Vesper's local dialogue (`vesper.js`) and chat panel.
+- **Cast and portraits (`client/src/cast/`)**:
+  - `avatar.js` draws every portrait as an SVG string. A character's name, type and traits are hashed into a seed for a small random-number generator, so the same character always gets the same face; **New look** just bumps a spin counter that changes the seed. The type picks the silhouette (robot, animal, spirit and so on), the traits pick the expression, and the story's mood tints the backdrop. The four art styles reuse the same shapes with different line, fill and texture treatments.
+  - `cast.js` is the pure cast state machine: who's on stage, arriving or leaving, plus respin, dismiss, recall, summon and `applyTurn`, which settles changes once the storyteller has written a scene and adds any newcomers it introduced.
+  - `Roster.js` is the portrait strip and its management cards; `Portrait.js` turns an SVG into a memoized `<img>`.
+  - On the server, the storyteller is asked to end each passage with a `NEW CHARACTERS:` section naming anyone new (`Name | what they are | personality`); `prompts.js` parses it out of the prose, and the mock storyteller writes the same section so the whole loop works offline. Pending arrivals and departures are sent with the next continue request and phrased for the model in `prompts.js`. `/api/cast/summon` picks new names and traits locally, so summoning costs no AI requests.
+- **Security (`node-server/security.js`)**: helmet headers with a hash-pinned CSP, plus the per-IP rate limits that protect your AI key.
 
 ### Playing with prompts
 - Open **Prompt settings** (on either screen) to edit the system prompt, choose a model, or set a temperature. Changes apply from the next turn, and **Last request sent** shows exactly what the model received.

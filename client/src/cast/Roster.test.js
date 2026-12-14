@@ -41,6 +41,16 @@ test('a member card offers a new look and writing them out', () => {
   expect(handlers.onDismiss).toHaveBeenCalledWith(cast[0].id);
 });
 
+test('Escape closes the open card and returns focus to its portrait', () => {
+  setup();
+  const mara = screen.getByRole('button', { name: /Mara/ });
+  fireEvent.click(mara);
+  fireEvent.keyDown(screen.getByRole('button', { name: 'New look' }), { key: 'Escape' });
+  expect(mara).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('button', { name: 'New look' })).not.toBeInTheDocument();
+  expect(mara).toHaveFocus();
+});
+
 test('pending exits can be kept and the reader is told when changes land', () => {
   const base = castFromSetup([{ name: 'Mara', type: 'human', trait: 'brave' }]);
   const { handlers } = setup({ cast: dismiss(base, base[0].id) });

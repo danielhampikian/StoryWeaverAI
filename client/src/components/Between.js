@@ -29,7 +29,7 @@ function Between({ portalRect, reducedMotion, ready, onEnter, premise, companion
     >
       <DreamField field={controller.field} className="between__field" reducedMotion={reducedMotion} />
       <div className="between__surface" {...surface} aria-hidden="true" />
-      <div className="between__stage">
+      <main className="between__stage">
         <p className="crossing__words">{ready ? 'The scene is waiting' : 'Stepping through'}</p>
         {ready ? (
           <button type="button" className="cross-button between__enter" ref={enterRef} onClick={onEnter}>
@@ -50,7 +50,7 @@ function Between({ portalRect, reducedMotion, ready, onEnter, premise, companion
         ) : (
           <Companion variant="between" waiting={!ready} ready={ready} premise={premise} {...companionProps} />
         )}
-      </div>
+      </main>
     </div>
   );
 }
