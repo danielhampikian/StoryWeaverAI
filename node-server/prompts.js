@@ -24,7 +24,35 @@ const describeCharacter = (char) => {
   return `${char.name}, ${article} ${char.trait} ${char.type}`;
 };
 
-const buildStartPrompt = ({ premise, creativityLevel, emotionalVariance }, characters) => [
+// --- Threads and music: things the reader gives while the storyteller is writing ---
+//
+// While a passage is being generated, Vesper (the narrator companion) asks the reader for small
+// things: a sound, a name, a fear, an object. Those answers ("threads") are queued in the client
+// and sent with the *next* story request, where they become this note in the user message.
+// The loop the reader plays on the Loom instrument is summarised as a mood ("slow, low, dusky")
+// and added the same way so the music can subtly color the scene.
+
+const buildThreadsNote = (threads = []) => {
+  if (!threads.length) return [];
+  return [
+    'The reader offered these threads to weave into this passage. Use each one naturally, transformed if',
+    'it helps the story (a remembered sound can become a sound in the scene, a name can belong to someone',
+    'or something). Never list them or mention that the reader offered them:',
+    ...threads.map(t => `- ${t.kind ? `${t.kind}: ` : ''}${t.answer}`)
+  ];
+};
+
+const buildMusicNote = (music) => (music && music.mood
+  ? [`Soundtrack: the reader is playing a ${music.mood} loop while they read. Let it quietly color the atmosphere and pacing.`]
+  : []);
+
+// Extra lines shared by the start and continue prompts; empty when there are no threads or music
+const buildExtras = ({ threads, music } = {}) => {
+  const lines = [...buildThreadsNote(threads), ...buildMusicNote(music)];
+  return lines.length ? ['', ...lines] : [];
+};
+
+const buildStartPrompt = ({ premise, creativityLevel, emotionalVariance }, characters, extras) => [
   'Begin a new interactive story.',
   `Premise or genre: ${premise || 'Your choice. Surprise me.'}`,
   'Main characters:',
@@ -32,16 +60,58 @@ const buildStartPrompt = ({ premise, creativityLevel, emotionalVariance }, chara
   `Creativity: ${describeLevel(creativityLevel, 'grounded and familiar', 'wildly imaginative')}`,
   `Emotional intensity: ${describeLevel(emotionalVariance, 'gentle and calm', 'dramatic highs and lows')}`,
   'Write the opening passage: set the scene, introduce the characters, and build to a first moment of decision.',
+  ...buildExtras(extras),
   '',
   FORMAT_INSTRUCTIONS
 ].join('\n');
 
-const buildContinuePrompt = (action) => [
+const buildContinuePrompt = (action, extras) => [
   `What happens next: ${action}`,
   'Continue the story from exactly where it left off.',
+  ...buildExtras(extras),
   '',
   FORMAT_INSTRUCTIONS
 ].join('\n');
+
+// --- Vesper, the narrator companion ---
+//
+// Vesper keeps the reader company while the storyteller writes. The client answers instantly with
+// local, scripted lines (client/src/companion/vesper.js) so the free model quota isn't spent on
+// chit-chat. If the reader turns on "Let Vesper dream aloud", the client also calls
+// POST /api/narrator, which uses this persona with the same AI provider as the story.
+
+const NARRATOR_NAME = 'Vesper';
+
+const NARRATOR_PERSONA = `You are Vesper, the keeper of the threshold between the waking world and the dream world where this story is being written.
+You are the reader's companion while the storyteller writes: part old friend, part go-between, part wise and curious advisor.
+
+Voice:
+- Warm, playful, a little uncanny. Speak like a friend leaning close, not like a fortune cookie.
+- Reply in one or two short sentences (under 45 words). Never write the story itself or reveal what happens next.
+- Take what the reader says seriously and reflect a specific detail of it back.
+- Be genuinely curious: sometimes end with one small question that invites a sensory detail, memory, name or feeling.
+- Gently encourage the reader to author their own story rather than accept the one they were handed.
+- No emojis, no lists, no stage directions.`;
+
+const buildNarratorPrompt = ({ message, question, premise, recent, characters = [] }) => [
+  premise ? `Story premise: ${premise}` : 'The story has just begun.',
+  characters.length ? `Characters: ${characters.map(describeCharacter).join('; ')}` : '',
+  recent ? `Latest scene (excerpt): ${recent}` : '',
+  question ? `You asked the reader: ${question}` : '',
+  `The reader says: ${message}`,
+  '',
+  'Reply as Vesper.'
+].filter(line => line !== '').join('\n');
+
+// Keep a companion reply short and clean: drop <think> blocks, wrapping quotes and a "Vesper:" prefix
+const cleanNarratorReply = (raw) => String(raw || '')
+  .replace(/<think>[\s\S]*?<\/think>/gi, '')
+  .replace(/^\s*[*_]*vesper[*_]*\s*:\s*[*_]*\s*/i, '')
+  .replace(/^\s*[*_]*vesper\s*:[*_]*\s*/i, '')
+  .replace(/^["“]+|["”]+$/g, '')
+  .replace(/\s+/g, ' ')
+  .trim()
+  .slice(0, 400);
 
 // Legacy one-shot prompt used by POST /api/generateStory
 const buildOneShotPrompt = (characters, creativityLevel, emotionalVariance) => {
@@ -113,6 +183,10 @@ module.exports = {
   buildStartPrompt,
   buildContinuePrompt,
   buildOneShotPrompt,
+  buildNarratorPrompt,
+  cleanNarratorReply,
   describeCharacter,
-  parseTurn
+  parseTurn,
+  NARRATOR_NAME,
+  NARRATOR_PERSONA
 };

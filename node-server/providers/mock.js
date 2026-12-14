@@ -120,8 +120,48 @@ const pickDistinct = (array, count, random) => {
 
 const formatChoices = (choices) => `CHOICES:\n${choices.map((c, i) => `${i + 1}. ${c}`).join('\n')}`;
 
-// context: { kind: 'start' | 'continue', setup: { premise, creativityLevel, emotionalVariance }, characters, action }
-const buildMockTurn = ({ kind, setup = {}, characters = [], action }, random = Math.random) => {
+// Threads the reader gave Vesper while waiting, woven in so the free mock shows the feature working
+const THREAD_TEMPLATES = [
+  (who, answer) => `${who} noticed it then, plain as anything: ${answer}. It felt like a message meant for them.`,
+  (who, answer) => `Out of nowhere, ${who} thought of ${answer}, and the air itself seemed to agree.`,
+  (who, answer) => `Somewhere just out of sight there was ${answer}, and ${who} could not stop thinking about it.`
+];
+
+const MUSIC_TEMPLATES = [
+  (mood) => `A ${mood} music hung in the air, as if the world were humming to itself.`,
+  (mood) => `Far off, something played a ${mood} tune, and the scene leaned into its rhythm.`
+];
+
+const weaveThreads = (cast, threads = [], music, random) => {
+  const lines = threads.map((thread) => {
+    const answer = String(thread.answer).trim().replace(/[.!?]+$/, '');
+    return pick(THREAD_TEMPLATES, random)(pick(cast, random).name, answer);
+  });
+  if (music && music.mood) lines.push(pick(MUSIC_TEMPLATES, random)(music.mood));
+  return lines.join(' ');
+};
+
+// Short in-character replies for Vesper when the narrator is asked to "dream aloud" in mock mode
+const NARRATOR_REPLIES = [
+  (echo) => `${echo}. I will carry that across the threshold for you; the storyteller listens to me, mostly.`,
+  (echo) => `Ah, ${echo}. That has a weight to it. Tell me, does it feel warm or cold in your hands?`,
+  (echo) => `${echo}. Hold onto it. Stories bend toward the things we refuse to forget.`,
+  (echo) => `I heard you: ${echo}. Funny how the smallest things are the ones that open doors.`
+];
+
+const STOPWORDS = new Set('i me my a an the and or but to of in on at it is was are be with that this for you your just like'.split(' '));
+const echoOf = (message) => {
+  const words = String(message || '').toLowerCase().match(/[a-z'\u00c0-\u024f]+/g) || [];
+  const key = words.filter(w => !STOPWORDS.has(w)).sort((a, b) => b.length - a.length)[0];
+  return key ? key.charAt(0).toUpperCase() + key.slice(1) : 'That';
+};
+
+const buildMockNarratorReply = (message, random = Math.random) => pick(NARRATOR_REPLIES, random)(echoOf(message));
+
+// context: { kind: 'start' | 'continue' | 'narrator', setup: { premise, creativityLevel, emotionalVariance },
+//            characters, action, threads, music, message }
+const buildMockTurn = ({ kind, setup = {}, characters = [], action, threads, music, message }, random = Math.random) => {
+  if (kind === 'narrator') return buildMockNarratorReply(message, random);
   const cast = characters.length ? characters : [{ name: 'Mara', type: 'human', trait: 'brave' }];
   const creativity = tier(setup.creativityLevel || 5);
   const emotion = tier(setup.emotionalVariance || 5);
@@ -145,6 +185,9 @@ const buildMockTurn = ({ kind, setup = {}, characters = [], action }, random = M
     ];
   }
 
+  const woven = weaveThreads(cast, threads, music, random);
+  if (woven) paragraphs.splice(paragraphs.length - 1, 0, woven);
+
   return [...paragraphs, formatChoices(pickDistinct(choicePool(cast), 3, random))].join('\n\n');
 };
 
@@ -166,4 +209,4 @@ const createMockProvider = ({ delayMs = 0 } = {}) => {
   };
 };
 
-module.exports = { createMockProvider, buildMockStory, buildMockTurn };
+module.exports = { createMockProvider, buildMockStory, buildMockTurn, buildMockNarratorReply };

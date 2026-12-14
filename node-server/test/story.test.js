@@ -2,7 +2,7 @@ const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
 const app = require('../server');
-const { parseTurn, DEFAULT_SYSTEM_PROMPT } = require('../prompts');
+const { parseTurn, DEFAULT_SYSTEM_PROMPT, NARRATOR_PERSONA, cleanNarratorReply } = require('../prompts');
 
 // server.js loads node-server/.env; clear provider settings so no real API is ever called
 const ENV_VARS = [
@@ -214,4 +214,94 @@ test('parseTurn separates the passage from suggested choices', () => {
     { text: 'Night fell.', choices: ['Hide', 'Run'] }
   );
   assert.deepStrictEqual(parseTurn('Just a passage.'), { text: 'Just a passage.', choices: [] });
+});
+
+test('weaves the reader\'s threads and loop mood into the next story request', async () => {
+  useOpenRouter();
+  const history = [{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }];
+  const { status, body } = await post('/story/continue', {
+    setup,
+    history,
+    action: 'Mara climbs the stairs',
+    threads: [
+      { kind: 'a sound that feels safe', question: 'What sound feels safe?', answer: 'rain on a tin roof' },
+      { kind: 'a name', answer: 'Odessa' },
+      { kind: 'empty', answer: '   ' }
+    ],
+    music: { mood: 'slow, low and dusky' }
+  });
+  assert.strictEqual(status, 200);
+  const sent = requests[0].body.messages.at(-1).content;
+  assert.match(sent, /What happens next: Mara climbs the stairs/);
+  assert.match(sent, /- a sound that feels safe: rain on a tin roof/);
+  assert.match(sent, /- a name: Odessa/);
+  assert.doesNotMatch(sent, /empty:/);
+  assert.match(sent, /Soundtrack: the reader is playing a slow, low and dusky loop/);
+  // The format instructions still come last so the reply stays parseable
+  assert.match(sent, /CHOICES:[^\n]*$/);
+  assert.deepStrictEqual(body.threads.map(t => t.answer), ['rain on a tin roof', 'Odessa']);
+  // The woven prompt is what goes into history, so later turns remember the threads too
+  assert.strictEqual(body.exchange[0].content, sent);
+});
+
+test('the mock storyteller visibly weaves threads into its passage', async () => {
+  const { body } = await post('/story/start', {
+    setup,
+    threads: [{ kind: 'an object', answer: 'a brass key shaped like a bird' }],
+    music: { mood: 'bright, quick' }
+  });
+  assert.match(body.turn.text, /a brass key shaped like a bird/);
+  assert.match(body.turn.text, /bright, quick/);
+});
+
+test('rejects malformed threads', async () => {
+  assert.match((await post('/story/start', { setup, threads: 'rain' })).body.error, /threads must be a list/);
+  const long = 'x'.repeat(201);
+  assert.match((await post('/story/start', { setup, threads: [{ answer: long }] })).body.error, /Thread answer/);
+});
+
+test('Vesper replies through the provider with the narrator persona', async () => {
+  useOpenRouter();
+  reply = (request) => ({ status: 200, body: { model: request.body.model, choices: [{ message: { content: '<think>hmm</think>Vesper: "Rain on tin. I know that roof."' } }] } });
+  const { status, body } = await post('/narrator', {
+    message: 'rain on a tin roof',
+    question: 'What sound feels safe?',
+    premise: 'A lighthouse keeper hears singing',
+    recent: 'The lamp went dark.',
+    characters: [{ name: 'Mara', type: 'human', trait: 'brave' }]
+  });
+  assert.strictEqual(status, 200);
+  assert.deepStrictEqual(body, { reply: 'Rain on tin. I know that roof.', provider: 'openrouter', model: 'google/gemma-4-31b-it:free' });
+  const { messages, max_tokens: maxTokens } = requests[0].body;
+  assert.ok(maxTokens <= 200);
+  assert.strictEqual(messages[0].content, NARRATOR_PERSONA);
+  assert.match(messages[1].content, /You asked the reader: What sound feels safe\?/);
+  assert.match(messages[1].content, /The reader says: rain on a tin roof/);
+  assert.match(messages[1].content, /Characters: Mara, a brave human/);
+  assert.match(messages[1].content, /Latest scene \(excerpt\): The lamp went dark\./);
+});
+
+test('Vesper works for free in mock mode and needs a message', async () => {
+  const { status, body } = await post('/narrator', { message: 'a lantern made of moths' });
+  assert.strictEqual(status, 200);
+  assert.strictEqual(body.provider, 'mock');
+  assert.match(body.reply, /Lantern/);
+  assert.strictEqual((await post('/narrator', { message: ' ' })).status, 400);
+});
+
+test('config exposes the narrator persona for the prompt settings panel', async () => {
+  const response = await fetch(`http://localhost:${server.address().port}/api/config`);
+  const config = await response.json();
+  assert.deepStrictEqual(config.narrator, { name: 'Vesper', persona: NARRATOR_PERSONA });
+});
+
+test('unknown API routes return JSON 404s', async () => {
+  const response = await fetch(`http://localhost:${server.address().port}/api/nope`);
+  assert.strictEqual(response.status, 404);
+  assert.match((await response.json()).error, /No API route/);
+});
+
+test('cleanNarratorReply trims prefixes, quotes and length', () => {
+  assert.strictEqual(cleanNarratorReply('**Vesper:** "Hello   there."'), 'Hello there.');
+  assert.strictEqual(cleanNarratorReply('a'.repeat(500)).length, 400);
 });

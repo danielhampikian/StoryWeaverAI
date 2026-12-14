@@ -9,7 +9,11 @@ const {
   buildStartPrompt,
   buildContinuePrompt,
   buildOneShotPrompt,
-  parseTurn
+  buildNarratorPrompt,
+  cleanNarratorReply,
+  parseTurn,
+  NARRATOR_NAME,
+  NARRATOR_PERSONA
 } = require('./prompts');
 
 const router = express.Router();
@@ -82,6 +86,27 @@ const readHistory = (history) => {
     }
     return { role: message.role, content: message.content };
   });
+};
+
+// Threads are small answers the reader gave Vesper while waiting: [{ kind, question, answer }]
+const MAX_THREADS = 6;
+const readThreads = (threads) => {
+  if (threads === undefined || threads === null) return [];
+  if (!Array.isArray(threads)) throw new InputError('threads must be a list.');
+  return threads.slice(0, MAX_THREADS).map((thread) => {
+    if (!thread || typeof thread !== 'object') throw new InputError('Each thread needs an answer.');
+    return {
+      kind: readText(thread.kind, 'Thread kind', 40),
+      answer: readText(thread.answer, 'Thread answer', 200)
+    };
+  }).filter(thread => thread.answer);
+};
+
+// The Loom's current loop, summarised by the client as a short mood phrase
+const readMusic = (music) => {
+  if (!music || typeof music !== 'object') return null;
+  const mood = readText(music.mood, 'Music mood', 120);
+  return mood ? { mood } : null;
 };
 
 const readCharacters = (characters) => (Array.isArray(characters) ? characters : [])
@@ -192,7 +217,8 @@ router.get('/config', (req, res) => {
     configError: provider.configError,
     defaultSystemPrompt: DEFAULT_SYSTEM_PROMPT,
     formatInstructions: FORMAT_INSTRUCTIONS,
-    maxHistoryMessages: MAX_HISTORY_MESSAGES
+    maxHistoryMessages: MAX_HISTORY_MESSAGES,
+    narrator: { name: NARRATOR_NAME, persona: NARRATOR_PERSONA }
   });
 });
 
@@ -201,12 +227,14 @@ router.post('/story/start', (req, res) => runTurn(req, res, (body) => {
   const setup = readSetup(body.setup);
   const settings = readSettings(body.settings, setup.creativityLevel);
   const characters = createCharacterProfiles(setup.numCharacters);
+  const threads = readThreads(body.threads);
+  const music = readMusic(body.music);
   return {
     settings,
     history: [],
-    userContent: buildStartPrompt(setup, characters),
-    context: { kind: 'start', setup, characters },
-    extra: { characters }
+    userContent: buildStartPrompt(setup, characters, { threads, music }),
+    context: { kind: 'start', setup, characters, threads, music },
+    extra: { characters, threads }
   };
 }));
 
@@ -218,13 +246,65 @@ router.post('/story/continue', (req, res) => runTurn(req, res, (body) => {
   if (!action) {
     throw new InputError('Say what happens next (action is required).');
   }
+  const threads = readThreads(body.threads);
+  const music = readMusic(body.music);
   return {
     settings,
     history: readHistory(body.history),
-    userContent: buildContinuePrompt(action),
-    context: { kind: 'continue', setup, characters: readCharacters(body.characters), action }
+    userContent: buildContinuePrompt(action, { threads, music }),
+    context: { kind: 'continue', setup, characters: readCharacters(body.characters), action, threads, music },
+    extra: { threads }
   };
 }));
+
+// Vesper, the narrator companion: { message, question?, premise?, recent?, characters?, settings? }
+// -> { reply, provider, model }. The client only calls this when the reader opts in, because every
+// call spends a free-tier request. Replies are short, so this is fast even on free models.
+const NARRATOR_MAX_TOKENS = 160;
+router.post('/narrator', async (req, res) => {
+  const provider = getProvider();
+  if (provider.configError) {
+    return res.status(500).json({ error: provider.configError });
+  }
+  const body = req.body || {};
+  let prompt;
+  let message;
+  let settings;
+  try {
+    message = readText(body.message, 'Message', MAX_TEXT);
+    if (!message) throw new InputError('Say something to Vesper (message is required).');
+    settings = readSettings({ model: body.settings?.model }, 8);
+    prompt = buildNarratorPrompt({
+      message,
+      question: readText(body.question, 'Question', 300),
+      premise: readText(body.premise, 'Premise', MAX_TEXT),
+      recent: readText(body.recent, 'Recent scene', 1500),
+      characters: readCharacters(body.characters)
+    });
+  } catch (error) {
+    if (error instanceof InputError) return res.status(400).json({ error: error.message });
+    console.error('Could not build narrator prompt:', error);
+    return res.status(500).json({ error: 'Could not build the narrator prompt.' });
+  }
+
+  try {
+    const result = await provider.complete({
+      messages: [
+        { role: 'system', content: NARRATOR_PERSONA },
+        { role: 'user', content: prompt }
+      ],
+      temperature: 0.9,
+      maxTokens: NARRATOR_MAX_TOKENS,
+      model: settings.model,
+      context: { kind: 'narrator', message }
+    });
+    const reply = cleanNarratorReply(result.text);
+    if (!reply) return res.status(502).json({ error: `${NARRATOR_NAME} was lost for words. Try again.` });
+    res.json({ reply, provider: provider.name, model: result.model });
+  } catch (error) {
+    sendProviderError(res, provider, error);
+  }
+});
 
 // Legacy one-shot endpoint: { creativityLevel, numCharacters, emotionalVariance } -> { story, provider }
 router.post('/generateStory', async (req, res) => {
