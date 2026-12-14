@@ -139,8 +139,20 @@
 
 .companion__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+}
+
+/* On narrow screens the New look / Rest tools drop below the name instead of squeezing the
+   status line into a thin column. */
+@media (max-width: 30rem) {
+  .companion__tools {
+    order: 3;
+    width: 100%;
+    padding-left: 3.5rem;
+    margin-top: -0.35rem;
+  }
 }
 
 .companion__head p {
@@ -357,6 +369,11 @@
   color: var(--portal-soft);
 }
 
+/* On the paper sheet the lavender hint washes out, so use the sheet's soft ink instead */
+.companion--inline .companion__tip {
+  color: var(--ink-soft);
+}
+
 .companion__foot {
   display: flex;
   flex-wrap: wrap;
@@ -514,9 +531,11 @@ html {
   padding: 0.65rem 0.75rem 0.7rem;
   border: 1px solid var(--glass-line);
   border-radius: 22px;
-  background: rgba(6, 10, 69, 0.55);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  /* Mostly opaque: the dock often floats over the white reading sheet, where thin glass
+     turned the controls grey and let blurred prose show through. */
+  background: rgba(6, 10, 69, 0.88);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   color: var(--portal-ink);
   font-size: 0.85rem;
   box-shadow: 0 18px 50px rgba(3, 5, 40, 0.5);

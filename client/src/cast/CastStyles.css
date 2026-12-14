@@ -402,6 +402,18 @@
     border-right: 0;
   }
 
+  /* Give the label its own line so the four style pills sit together in one row */
+  .styles {
+    justify-content: center;
+  }
+
+  .styles legend {
+    float: none;
+    width: 100%;
+    margin: 0 0 0.15rem;
+    text-align: center;
+  }
+
   .roster__card {
     padding: 0.9rem 2.5rem 0.9rem 0.9rem;
   }
@@ -410,6 +422,8 @@
 @media (prefers-reduced-motion: reduce) {
   .roster__card,
   .tile__button .portrait,
+  .guise span,
+  .style-pill span,
   .chip-button {
     animation: none;
     transition: none;

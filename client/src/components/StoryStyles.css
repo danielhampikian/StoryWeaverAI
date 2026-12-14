@@ -54,7 +54,7 @@
   opacity: 0.5;
 }
 
-:where(button, input, textarea, summary, [tabindex]):focus-visible {
+:where(button, input, textarea, select, a, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--sodium);
   outline-offset: 3px;
 }
