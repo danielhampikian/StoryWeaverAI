@@ -1,14 +1,16 @@
 // Free, offline story generator: builds a story from templates using the chosen
 // characters, creativity level and emotional variance. No network, no API key.
 
-const { NAMES } = require('../characters');
+const { NAMES, summonCharacters } = require('../characters');
 
 const TRAIT_ACTIONS = {
   brave: 'stepped forward without hesitation',
   curious: "couldn't stop asking questions and poking at every clue",
   witty: 'cracked a joke that broke the tension',
   mysterious: 'said little, but seemed to know far more than they let on',
-  sarcastic: 'rolled their eyes and muttered something cutting, yet stayed to help'
+  sarcastic: 'rolled their eyes and muttered something cutting, yet stayed to help',
+  gentle: 'spoke softly and steadied everyone around them',
+  reckless: 'was already halfway into trouble before anyone could stop them'
 };
 
 // Settings and problems grow stranger as creativity rises (tiers: 1-3, 4-7, 8-10)
@@ -158,11 +160,38 @@ const echoOf = (message) => {
 
 const buildMockNarratorReply = (message, random = Math.random) => pick(NARRATOR_REPLIES, random)(echoOf(message));
 
+// --- Cast changes: entrances for summoned characters, exits for dismissed ones ---
+
+const ENTRANCES = [
+  (c) => `That was when ${c.name}, ${withArticle(c.trait)} ${c.type}, stepped out of the shimmer as if they had always been expected.`,
+  (c) => `A new voice joined them: ${c.name}, ${withArticle(c.trait)} ${c.type}, who ${TRAIT_ACTIONS[c.trait] || 'watched them all with interest'}.`,
+  (c) => `Nobody saw ${c.name} arrive, but suddenly there they were, ${withArticle(c.trait)} ${c.type} with somewhere urgent to be.`
+];
+
+const EXITS = [
+  (c) => `${c.name} paused, smiled a small private smile, and walked back into the dream without a word.`,
+  (c) => `A far-off bell called ${c.name} away; they promised nothing and were gone between one breath and the next.`,
+  (c) => `${c.name} grew quieter and fainter until only the shape of them remained, and then not even that.`
+];
+
+// Sometimes the mock invents a stranger on its own, so the free mode shows avatars appearing on the fly
+const STRANGER_CHANCE = 0.35;
+
+const castParagraph = ({ arriving = [], departing = [] }, random) => [
+  ...departing.map(c => pick(EXITS, random)(c)),
+  ...arriving.map(c => pick(ENTRANCES, random)(c))
+].join(' ');
+
+const formatNewCharacters = (newcomers) => (newcomers.length
+  ? `NEW CHARACTERS:\n${newcomers.map(c => `- ${c.name} | ${c.type} | ${c.trait}`).join('\n')}`
+  : '');
+
 // context: { kind: 'start' | 'continue' | 'narrator', setup: { premise, creativityLevel, emotionalVariance },
-//            characters, action, threads, music, message }
-const buildMockTurn = ({ kind, setup = {}, characters = [], action, threads, music, message }, random = Math.random) => {
+//            characters, action, threads, music, message, arriving, departing }
+const buildMockTurn = ({ kind, setup = {}, characters = [], action, threads, music, message, arriving = [], departing = [] }, random = Math.random) => {
   if (kind === 'narrator') return buildMockNarratorReply(message, random);
-  const cast = characters.length ? characters : [{ name: 'Mara', type: 'human', trait: 'brave' }];
+  const present = [...characters, ...arriving];
+  const cast = present.length ? present : [{ name: 'Mara', type: 'human', trait: 'brave' }];
   const creativity = tier(setup.creativityLevel || 5);
   const emotion = tier(setup.emotionalVariance || 5);
   let paragraphs;
@@ -188,7 +217,18 @@ const buildMockTurn = ({ kind, setup = {}, characters = [], action, threads, mus
   const woven = weaveThreads(cast, threads, music, random);
   if (woven) paragraphs.splice(paragraphs.length - 1, 0, woven);
 
-  return [...paragraphs, formatChoices(pickDistinct(choicePool(cast), 3, random))].join('\n\n');
+  const changes = castParagraph({ arriving, departing }, random);
+  if (changes) paragraphs.splice(1, 0, changes);
+
+  let newcomers = [];
+  if (random() < STRANGER_CHANCE) {
+    newcomers = summonCharacters({ count: 1, existing: [...cast, ...departing] }, random);
+    paragraphs.splice(paragraphs.length - 1, 0, pick(ENTRANCES, random)(newcomers[0]));
+  }
+
+  return [...paragraphs, formatNewCharacters(newcomers), formatChoices(pickDistinct(choicePool(cast), 3, random))]
+    .filter(Boolean)
+    .join('\n\n');
 };
 
 const createMockProvider = ({ delayMs = 0 } = {}) => {

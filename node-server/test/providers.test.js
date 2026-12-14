@@ -1,6 +1,8 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
+// Rate limits are tested on their own in cast.test.js; here they'd trip over the many story calls
+process.env.RATE_LIMIT_PER_MINUTE = '0';
 const app = require('../server');
 const { buildMockStory } = require('../providers/mock');
 const { resetModelCooldowns } = require('../providers/openaiCompatible');

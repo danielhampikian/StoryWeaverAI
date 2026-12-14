@@ -1,0 +1,436 @@
+/* The roster: portraits of Vesper and the cast at the head of the story sheet.
+   Portraits sit in a centered strip; a status reads through shape and a small label, not color
+   alone (arriving = dashed ring, leaving = dimmed, departed = desaturated). Selecting one opens
+   an inline card underneath rather than a modal, so the story stays in view. */
+
+.roster {
+  --tile: 3.25rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+}
+
+.roster__strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile__button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.3rem;
+  width: calc(var(--tile) + 2.25rem);
+  padding: 0.35rem 0.1rem 0.25rem;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 0.78rem/1.2 var(--display);
+  cursor: pointer;
+  transition: background-color 180ms var(--ease-out);
+}
+
+.tile__button .portrait {
+  width: var(--tile);
+  height: var(--tile);
+  border-radius: 999px 999px 10px 10px;
+  transition: transform 220ms var(--ease-out), filter 220ms var(--ease-out), opacity 220ms var(--ease-out);
+}
+
+.tile__button:hover {
+  background: rgba(27, 40, 212, 0.07);
+}
+
+.tile__button:hover .portrait,
+.tile__button.is-open .portrait {
+  transform: translateY(-3px);
+}
+
+.tile__button.is-open {
+  background: rgba(27, 40, 212, 0.1);
+}
+
+.tile__name {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Vesper is set apart by an ember underline, the narrator's color everywhere in the app */
+.tile--vesper .tile__name {
+  box-shadow: inset 0 -2px 0 var(--sodium);
+}
+
+.tile--vesper {
+  margin-right: 0.4rem;
+  padding-right: 0.75rem;
+  border-right: 1px solid rgba(20, 22, 58, 0.14);
+}
+
+.tile--arriving .portrait {
+  outline: 2px dashed var(--portal);
+  outline-offset: 3px;
+}
+
+.tile--arriving .tile__name::after {
+  content: ' \2192';
+  color: var(--portal);
+}
+
+.tile--leaving .portrait {
+  opacity: 0.5;
+}
+
+.tile--leaving .tile__name {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  color: var(--ink-soft);
+}
+
+.tile--departed .portrait,
+.tile--resting .portrait {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.tile--departed .tile__name,
+.tile--resting .tile__name {
+  color: var(--ink-soft);
+}
+
+.tile__button--add {
+  color: var(--portal);
+}
+
+.tile__plus {
+  display: grid;
+  place-items: center;
+  width: var(--tile);
+  height: var(--tile);
+  border: 2px dashed rgba(27, 40, 212, 0.45);
+  border-radius: 999px 999px 10px 10px;
+  font: 400 1.6rem/1 var(--display);
+  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+}
+
+.tile__button--add:hover .tile__plus,
+.tile__button--add.is-open .tile__plus {
+  border-color: var(--portal);
+  background: rgba(27, 40, 212, 0.08);
+}
+
+/* ---------- The card under the strip ---------- */
+
+.roster__card {
+  position: relative;
+  display: grid;
+  gap: 0.85rem;
+  width: min(30rem, 100%);
+  padding: 1rem 2.75rem 1rem 1.1rem;
+  border: 1px solid rgba(27, 40, 212, 0.2);
+  border-radius: 16px;
+  background: #fff;
+  text-align: left;
+  box-shadow: 0 12px 30px rgba(11, 16, 102, 0.1);
+  animation: card-open 220ms var(--ease-out) both;
+}
+
+.roster__card[hidden] {
+  display: none;
+}
+
+@keyframes card-open {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.card__who p {
+  margin: 0;
+}
+
+.card__name {
+  margin: 0;
+  font: 800 1.05rem/1.25 var(--display);
+}
+
+.card__desc {
+  margin-top: 0.15rem;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.card__note {
+  margin-top: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.card__note--arriving {
+  color: var(--portal);
+}
+
+.card__note--leaving,
+.card__note--departed {
+  color: #9a3412;
+}
+
+.card__error {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--alert-ink, #8a1c1c);
+}
+
+.card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.card__close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.card__close:hover {
+  background: rgba(20, 22, 58, 0.07);
+  color: var(--ink);
+}
+
+.chip-button {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.95rem;
+  border: 1.5px solid rgba(27, 40, 212, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--portal);
+  font: 700 0.85rem/1.2 var(--display);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 120ms var(--ease-out);
+}
+
+.chip-button:hover {
+  border-color: var(--portal);
+  background: rgba(27, 40, 212, 0.07);
+}
+
+.chip-button:active {
+  transform: scale(0.97);
+}
+
+.chip-button:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.chip-button--strong {
+  justify-self: start;
+  border-color: var(--portal);
+  background: var(--portal);
+  color: var(--portal-ink);
+}
+
+.chip-button--strong:hover {
+  background: #2b38e6;
+}
+
+.chip-button--warn {
+  border-color: rgba(154, 52, 18, 0.4);
+  color: #9a3412;
+}
+
+.chip-button--warn:hover {
+  border-color: #9a3412;
+  background: rgba(154, 52, 18, 0.07);
+}
+
+/* Guise and style pickers: real radio inputs, visually pills */
+.guises,
+.styles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.guises legend,
+.styles legend {
+  float: left;
+  margin-right: 0.4rem;
+  padding: 0;
+  font: 700 0.8rem/2 var(--display);
+  color: var(--ink-soft);
+}
+
+.guise,
+.style-pill {
+  position: relative;
+}
+
+.guise input,
+.style-pill input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.guise span,
+.style-pill span {
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid rgba(20, 22, 58, 0.18);
+  border-radius: 999px;
+  font: 600 0.8rem/1.3 var(--display);
+  color: var(--ink-soft);
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.guise:hover span,
+.style-pill:hover span {
+  border-color: var(--portal);
+  color: var(--ink);
+}
+
+.guise.is-on span,
+.style-pill.is-on span {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+.guise input:focus-visible + span,
+.style-pill input:focus-visible + span {
+  outline: 3px solid var(--sodium);
+  outline-offset: 2px;
+}
+
+.summon {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.summon__fields {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  font: 600 0.88rem/1.3 var(--display);
+}
+
+.summon__fields select {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.6rem;
+  border: 1.5px solid rgba(20, 22, 58, 0.25);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: 500 0.9rem/1.2 var(--display);
+}
+
+.summon__fields select:focus-visible {
+  outline: 3px solid var(--sodium);
+  outline-offset: 2px;
+}
+
+.roster__foot {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+}
+
+.roster__pending {
+  margin: 0;
+  font: 600 0.82rem/1.4 var(--display);
+  color: var(--portal);
+}
+
+/* While Vesper rests, the writing line gets a quiet status instead of the conversation */
+.writing__quiet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  font: 600 0.95rem/1.4 var(--display);
+  color: var(--ink-soft);
+}
+
+.writing__quiet p {
+  margin: 0;
+}
+
+.between__quiet {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
+
+@media (max-width: 34rem) {
+  .roster {
+    --tile: 2.75rem;
+  }
+
+  .tile--vesper {
+    margin-right: 0;
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  /* Give the label its own line so the four style pills sit together in one row */
+  .styles {
+    justify-content: center;
+  }
+
+  .styles legend {
+    float: none;
+    width: 100%;
+    margin: 0 0 0.15rem;
+    text-align: center;
+  }
+
+  .roster__card {
+    padding: 0.9rem 2.5rem 0.9rem 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roster__card,
+  .tile__button .portrait,
+  .guise span,
+  .style-pill span,
+  .chip-button {
+    animation: none;
+    transition: none;
+  }
+
+  .tile__button:hover .portrait,
+  .tile__button.is-open .portrait {
+    transform: none;
+  }
+}
