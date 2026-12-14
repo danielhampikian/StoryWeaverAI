@@ -36,13 +36,27 @@ function StoryView({
   const [copyStatus, setCopyStatus] = useState('');
   const lastPassageRef = useRef(null);
   const pendingRef = useRef(null);
+  const titleRef = useRef(null);
   const passageCount = story.entries.filter(e => e.kind === 'passage').length;
   const lastEntry = story.entries[story.entries.length - 1];
-  const choices = !isLoading && !pendingAction && lastEntry?.kind === 'passage' ? lastEntry.choices : [];
+  // Choices stay offered after a failed request too, so the reader can take another path
+  // instead of only retrying the one that failed.
+  const choices = !isLoading && lastEntry?.kind === 'passage' ? lastEntry.choices : [];
+
+  // Keyboard and screen-reader readers land on the story when they arrive...
+  useEffect(() => {
+    titleRef.current?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     if (passageCount > 1) {
-      lastPassageRef.current?.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+      const passage = lastPassageRef.current;
+      passage?.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+      // ...and on each new passage, unless they have already moved on to something else
+      // (the inline Vesper they were typing in just unmounted, which drops focus to <body>).
+      if (!document.activeElement || document.activeElement === document.body) {
+        passage?.focus({ preventScroll: true });
+      }
     }
   }, [passageCount, reducedMotion]);
 
@@ -97,7 +111,7 @@ function StoryView({
 
       <main className="sheet" aria-labelledby="story-title">
         <header className="sheet__head">
-          <h1 id="story-title" className="sheet__title">{story.setup.premise || 'A story of your own'}</h1>
+          <h1 id="story-title" className="sheet__title" ref={titleRef} tabIndex={-1}>{story.setup.premise || 'A story of your own'}</h1>
           <ul className="cast" aria-label="Cast">
             {story.characters.map(c => (
               <li key={c.name}><strong>{c.name}</strong> {c.trait} {c.type}</li>
@@ -118,7 +132,7 @@ function StoryView({
             passageIndex += 1;
             const isLast = i === story.entries.length - 1;
             return (
-              <li key={i} className="passage" ref={isLast ? lastPassageRef : undefined} aria-label={`Passage ${passageIndex}`}>
+              <li key={i} className="passage" ref={isLast ? lastPassageRef : undefined} tabIndex={isLast ? -1 : undefined} aria-label={`Passage ${passageIndex}`}>
                 {paragraphs(entry.text).map((para, p) => <p key={p}>{renderInline(para)}</p>)}
                 {entry.threads?.length > 0 && (
                   <p className="passage__woven">

@@ -48,28 +48,35 @@ test('the Weave button waits for some text', () => {
   expect(screen.getByRole('button', { name: 'Weave it in' })).toBeDisabled();
 });
 
-test('when Vesper dreams aloud, the AI reply replaces a thinking line', async () => {
-  axios.post.mockResolvedValue({ data: { reply: 'The compass hums your name.', provider: 'mock', model: 'mock' } });
+test('when Vesper dreams aloud, the AI reply replaces a thinking line (one answer, not two)', async () => {
+  let resolve;
+  axios.post.mockReturnValue(new Promise(r => { resolve = r; }));
   const onToggleAloud = jest.fn();
   render(<Companion aloud onToggleAloud={onToggleAloud} premise="a drowned city" model="some/model:free" />);
+  const before = document.querySelectorAll('.companion__line--vesper').length;
   send('a brass compass');
-  expect(await screen.findByText('The compass hums your name.')).toBeInTheDocument();
+  expect(screen.getByText('Vesper is thinking')).toBeInTheDocument();
+  await act(async () => resolve({ data: { reply: 'The compass hums your name.', provider: 'mock', model: 'mock' } }));
+  expect(screen.getByText('The compass hums your name.')).toBeInTheDocument();
+  expect(screen.queryByText('Vesper is thinking')).not.toBeInTheDocument();
+  expect(document.querySelectorAll('.companion__line--vesper')).toHaveLength(before + 1);
   expect(axios.post).toHaveBeenCalledWith('/api/narrator', expect.objectContaining({
     message: 'a brass compass',
     premise: 'a drowned city',
     settings: { model: 'some/model:free' }
-  }));
+  }), expect.objectContaining({ timeout: expect.any(Number) }));
   fireEvent.click(screen.getByRole('checkbox', { name: /dreams aloud/ }));
   expect(onToggleAloud).toHaveBeenCalledWith(false);
 });
 
-test('if the AI is unavailable the thinking dots quietly disappear', async () => {
+test('if the AI is unavailable Vesper falls back to the instant local reply', async () => {
   axios.post.mockRejectedValue(new Error('429'));
+  const random = jest.spyOn(Math, 'random').mockReturnValue(0);
   render(<Companion aloud />);
   send('a red umbrella');
-  await act(async () => {});
-  expect(screen.queryByText('\u2026')).not.toBeInTheDocument();
-  expect(screen.getByText(/umbrella/i, { selector: '.companion__line--vesper' })).toBeInTheDocument();
+  expect(await screen.findByText(/umbrella/i, { selector: '.companion__line--vesper' })).toBeInTheDocument();
+  expect(screen.queryByText('Vesper is thinking')).not.toBeInTheDocument();
+  random.mockRestore();
 });
 
 test('says the scene is ready and shows queued threads', () => {

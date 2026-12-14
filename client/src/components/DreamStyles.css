@@ -227,8 +227,30 @@
 }
 
 .companion__line.is-pending {
-  opacity: 0.6;
-  letter-spacing: 0.2em;
+  width: fit-content;
+}
+
+/* Vesper thinking: three embers breathing in turn */
+.companion__dots {
+  display: inline-flex;
+  gap: 0.3rem;
+  padding: 0.25rem 0.1rem;
+}
+
+.companion__dots i {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--ember);
+  animation: dot-breathe 1.2s ease-in-out infinite;
+}
+
+.companion__dots i:nth-child(2) { animation-delay: 0.2s; }
+.companion__dots i:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dot-breathe {
+  0%, 100% { opacity: 0.3; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-0.2rem); }
 }
 
 @keyframes line-in {
@@ -726,6 +748,7 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   .companion__line,
+  .companion__dots i,
   .companion__sigil.is-dreaming,
   .between__enter,
   .loom__rec-dot {

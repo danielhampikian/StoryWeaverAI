@@ -882,3 +882,16 @@
     transform: none;
   }
 }
+/* The title and newest passage take focus programmatically (so keyboard and screen-reader
+   readers land on the story); show a soft ring only for keyboard users. */
+.sheet__title:focus,
+.passage:focus {
+  outline: none;
+}
+
+.sheet__title:focus-visible,
+.passage:focus-visible {
+  outline: 2px dashed var(--portal, #0a0f6a);
+  outline-offset: 0.5rem;
+  border-radius: 4px;
+}

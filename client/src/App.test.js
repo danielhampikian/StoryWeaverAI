@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import App, { storyToText } from './App';
 
@@ -49,6 +49,7 @@ test('starts a story from the setup and shows the passage and choices', async ()
     settings: { systemPrompt: 'You are StoryWeaver.', model: undefined, temperature: undefined }
   });
   expect(screen.getByRole('heading', { name: 'An empty sea' })).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'An empty sea' })).toHaveFocus());
   expect(screen.getByRole('button', { name: 'Follow the tide' })).toBeInTheDocument();
 });
 
@@ -77,6 +78,20 @@ test('shows a server error and lets the reader try again', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   await screen.findByText('The sea sang back.');
   expect(axios.post.mock.calls[2][1].action).toBe('Mara sings');
+});
+
+test('after a failed move the suggested choices are still there to take instead', async () => {
+  await startStory();
+  axios.post.mockRejectedValueOnce({ response: { status: 503, data: { error: 'All free models are busy.' } } });
+  fireEvent.change(screen.getByLabelText(/write your own move/i), { target: { value: 'Mara sings' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Step forward' }));
+  await screen.findByRole('alert');
+  axios.post.mockResolvedValueOnce(turnResponse('She waited, and the shore waited with her.', [], 'Wait on the shore'));
+  fireEvent.click(screen.getByRole('button', { name: 'Wait on the shore' }));
+  await screen.findByText('She waited, and the shore waited with her.');
+  expect(axios.post.mock.calls[2][1].action).toBe('Wait on the shore');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.queryByText('Mara sings', { selector: '.move__text' })).not.toBeInTheDocument();
 });
 
 test('answers given to Vesper while crossing are woven into the next scene', async () => {

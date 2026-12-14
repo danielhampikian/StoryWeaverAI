@@ -4,8 +4,9 @@
 //   - answers to Vesper's questions become "threads" (onThread) that the next story request
 //     carries to the storyteller, so the reader's own details show up in the scene
 //   - questions *to* Vesper (ending in "?") just get a reply and are not woven in
-// Replies are instant and local (vesper.js). If "Vesper dreams aloud" is on, the AI is also
-// asked to answer in Vesper's voice via /api/narrator; that costs one request from the free quota.
+// Replies are instant and local (vesper.js). If "Vesper dreams aloud" is on, the AI answers in
+// Vesper's voice via /api/narrator instead (one request from the free quota), with the local
+// reply as the fallback.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import {
@@ -14,6 +15,7 @@ import {
 
 const MAX_LINES = 4;
 const MUSING_EVERY_MS = 12000;
+const ALOUD_TIMEOUT_MS = 9000;
 
 function Companion({
   variant = 'inline', waiting = true, ready = false, characters = [], premise = '', recent = '',
@@ -54,8 +56,14 @@ function Companion({
     if (ready) say('vesper', pick(READY_LINES));
   }, [ready, say]);
 
-  const dreamAloud = async (message, askedQuestion) => {
-    const pendingId = say('vesper', '\u2026', { pending: true });
+  // With "dreams aloud" on, Vesper answers once: a thinking indicator that the AI reply replaces.
+  // If the free model is busy, offline or slow, the instant local reply (fallback) takes its place,
+  // so the reader never sees two answers or dots that never resolve.
+  const dreamAloud = async (message, askedQuestion, fallback) => {
+    const pendingId = say('vesper', '', { pending: true });
+    const settle = (text, extra = {}) => setLines(current => current.map(line => (
+      line.id === pendingId ? { ...line, text, pending: false, ...extra } : line
+    )));
     try {
       const { data } = await axios.post('/api/narrator', {
         message,
@@ -64,11 +72,10 @@ function Companion({
         recent: recent.slice(-600),
         characters,
         settings: model ? { model } : undefined
-      });
-      setLines(current => current.map(line => (line.id === pendingId ? { ...line, text: data.reply, pending: false, ai: true } : line)));
+      }, { timeout: ALOUD_TIMEOUT_MS });
+      settle(data.reply || fallback, { ai: Boolean(data.reply) });
     } catch {
-      // The free tier is busy or offline: Vesper's instant reply already answered, so just drop the dots
-      setLines(current => current.filter(line => line.id !== pendingId));
+      settle(fallback);
     }
   };
 
@@ -79,14 +86,14 @@ function Companion({
     onEngage?.();
     say('you', text);
     setAnswer('');
+    const reply = replyTo(text);
+    const respond = (askedQuestion) => (aloud ? dreamAloud(text, askedQuestion, reply) : say('vesper', reply));
     if (isQuestionForVesper(text)) {
-      say('vesper', replyTo(text));
-      if (aloud) dreamAloud(text, null);
+      respond(null);
       return;
     }
     onThread?.({ kind: question.kind, question: question.text, answer: text.slice(0, 200) });
-    say('vesper', replyTo(text));
-    if (aloud) dreamAloud(text, question.text);
+    respond(question.text);
     newQuestion();
   };
 
@@ -110,7 +117,12 @@ function Companion({
         {lines.map(line => (
           <li key={line.id} className={`companion__line companion__line--${line.from}${line.pending ? ' is-pending' : ''}`}>
             {line.from === 'you' && <span className="visually-hidden">You: </span>}
-            {line.text}
+            {line.pending ? (
+              <>
+                <span className="visually-hidden">Vesper is thinking</span>
+                <span className="companion__dots" aria-hidden="true"><i /><i /><i /></span>
+              </>
+            ) : line.text}
           </li>
         ))}
       </ol>
