@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const http = require('node:http');
 const app = require('../server');
 const { parseTurn, DEFAULT_SYSTEM_PROMPT, NARRATOR_PERSONA, cleanNarratorReply } = require('../prompts');
+const { resetModelCooldowns } = require('../providers/openaiCompatible');
 
 // server.js loads node-server/.env; clear provider settings so no real API is ever called
 const ENV_VARS = [
@@ -40,6 +41,7 @@ after(() => {
 });
 
 beforeEach(() => {
+  resetModelCooldowns();
   ENV_VARS.forEach(name => delete process.env[name]);
   process.env.MOCK_DELAY_MS = '0';
   requests = [];
@@ -141,6 +143,31 @@ test('falls back to the next free model when one is rate limited', async () => {
   assert.deepStrictEqual(requests.map(r => r.body.model), ['google/gemma-4-31b-it:free', 'google/gemma-4-26b-a4b-it:free']);
   assert.strictEqual(body.model, 'google/gemma-4-26b-a4b-it:free');
   assert.deepStrictEqual(body.skippedModels, [{ model: 'google/gemma-4-31b-it:free', status: 429 }]);
+});
+
+test('a rate-limited model rests, so the next request goes straight to one that is answering', async () => {
+  useOpenRouter();
+  reply = (request) => (request.body.model === 'google/gemma-4-31b-it:free'
+    ? { status: 429, body: { error: { code: 429, message: 'Provider returned error' } } }
+    : { status: 200, body: { model: request.body.model, choices: [{ message: { content: STORY_REPLY } }] } });
+
+  await post('/story/start', { setup });
+  const { status, body } = await post('/story/continue', {
+    setup, history: [{ role: 'user', content: 'begin' }, { role: 'assistant', content: 'passage' }], action: 'Mara listens'
+  });
+  assert.strictEqual(status, 200);
+  assert.deepStrictEqual(requests.map(r => r.body.model),
+    ['google/gemma-4-31b-it:free', 'google/gemma-4-26b-a4b-it:free', 'google/gemma-4-26b-a4b-it:free']);
+  assert.deepStrictEqual(body.skippedModels, []);
+
+  // When every model is resting, they are all still tried (resting ones last, in order)
+  reply = () => ({ status: 429, body: { error: { code: 429, message: 'busy' } } });
+  requests = [];
+  await post('/story/start', { setup });
+  assert.deepStrictEqual(requests.map(r => r.body.model), [
+    'google/gemma-4-26b-a4b-it:free', 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    'baidu/ernie-5.5-flash-preview:free', 'google/gemma-4-31b-it:free'
+  ]);
 });
 
 test('reports the daily free limit clearly without retrying other models', async () => {

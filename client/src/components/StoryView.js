@@ -19,10 +19,36 @@ const paragraphs = (text) => text
   .map(block => block.replace(/^#+\s*/, '').trim())
   .filter(Boolean);
 
+// "nvidia/nemotron-3-ultra-550b-a55b:free" -> "nemotron-3-ultra-550b-a55b"
+const shortModel = (id = '') => id.split('/').pop().replace(/:free$/, '');
+
+// A quiet, human credit line under each passage: who wrote it and how warm the dial was.
+// The exact model id stays in the tooltip and in Prompt settings for prompt tinkerers.
 const describeTurn = (entry) => {
-  const parts = [entry.provider, entry.model];
+  if (entry.provider === 'mock') {
+    return 'Written by the free mock storyteller';
+  }
+  const parts = [`Written by ${shortModel(entry.model) || 'the storyteller'}${/:free$/.test(entry.model || '') ? ' (free)' : ''}`];
+  if (entry.provider) parts.push(`via ${entry.provider}`);
   if (typeof entry.temperature === 'number') parts.push(`temperature ${entry.temperature}`);
-  return parts.filter(Boolean).join(' \u00b7 ');
+  return parts.join(' \u00b7 ');
+};
+
+const TurnMeta = ({ entry }) => {
+  const skipped = entry.skippedModels || [];
+  return (
+    <div className="passage__meta">
+      <span title={[entry.provider, entry.model].filter(Boolean).join(' \u00b7 ')}>{describeTurn(entry)}</span>
+      {skipped.length > 0 && (
+        <details className="passage__route">
+          <summary>{skipped.length === 1 ? '1 busy model skipped' : `${skipped.length} busy models skipped`}</summary>
+          <ul>
+            {skipped.map(s => <li key={s.model}>{s.model} <span>({s.status || 'failed'})</span></li>)}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
 };
 
 function StoryView({
@@ -143,12 +169,7 @@ function StoryView({
                 {!entry.threads?.length && entry.music?.mood && (
                   <p className="passage__woven"><span>Scored by your loop:</span> <em>{entry.music.mood}</em></p>
                 )}
-                <p className="passage__meta">
-                  {describeTurn(entry)}
-                  {entry.skippedModels.length > 0 && (
-                    <> (after {entry.skippedModels.map(s => `${s.model} ${s.status || 'failed'}`).join(', ')})</>
-                  )}
-                </p>
+                <TurnMeta entry={entry} />
               </li>
             );
           })}

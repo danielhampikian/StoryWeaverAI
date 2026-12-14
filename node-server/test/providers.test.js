@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const http = require('node:http');
 const app = require('../server');
 const { buildMockStory } = require('../providers/mock');
+const { resetModelCooldowns } = require('../providers/openaiCompatible');
 
 // server.js loads node-server/.env; these are cleared before every test so no real API is called
 const PROVIDER_ENV_VARS = [
@@ -49,6 +50,7 @@ after(() => {
 });
 
 beforeEach(() => {
+  resetModelCooldowns();
   PROVIDER_ENV_VARS.forEach(name => delete process.env[name]);
   process.env.MOCK_DELAY_MS = '0';
   lastUpstreamRequest = null;

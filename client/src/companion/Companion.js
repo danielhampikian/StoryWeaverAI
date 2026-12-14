@@ -28,6 +28,7 @@ function Companion({
   const nextId = useRef(1);
   const musings = useRef(0);
   const inputRef = useRef(null);
+  const formRef = useRef(null);
 
   const say = useCallback((from, text, extra = {}) => {
     const id = nextId.current++;
@@ -55,6 +56,17 @@ function Companion({
   useEffect(() => {
     if (ready) say('vesper', pick(READY_LINES));
   }, [ready, say]);
+
+  // Each reply and new question grows the conversation downward, which pushed Vesper's next
+  // question under the Loom dock in play-testing. While the reader is talking (focus is in the
+  // form), keep the form in view; html's scroll-padding-bottom reserves room for the dock.
+  // Readers who are elsewhere on the page are never yanked around.
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form || !form.contains(document.activeElement)) return;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    form.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }, [lines, question]);
 
   // With "dreams aloud" on, Vesper answers once: a thinking indicator that the AI reply replaces.
   // If the free model is busy, offline or slow, the instant local reply (fallback) takes its place,
@@ -127,7 +139,7 @@ function Companion({
         ))}
       </ol>
 
-      <form className="companion__ask" onSubmit={submit}>
+      <form className="companion__ask" onSubmit={submit} ref={formRef}>
         <label htmlFor={`vesper-${variant}`} className="companion__question">{question.text}</label>
         <div className="companion__row">
           <input

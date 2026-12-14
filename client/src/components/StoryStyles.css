@@ -499,11 +499,26 @@
 }
 
 .passage .passage__meta {
-  margin: -0.25rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.75rem;
+  margin: 0;
   font-family: var(--display);
   font-size: 0.8rem;
   line-height: 1.5;
   color: var(--ink-soft);
+}
+
+.passage__route summary {
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.passage__route ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1rem;
 }
 
 .move {

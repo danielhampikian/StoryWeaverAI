@@ -43,6 +43,23 @@ test('the reader can skip a question they do not like', () => {
   expect(input().labels[0].textContent).not.toBe(before);
 });
 
+test('keeps the next question in view while the reader is talking, without yanking anyone else', () => {
+  const scrollIntoView = jest.fn();
+  Element.prototype.scrollIntoView = scrollIntoView;
+  try {
+    render(<Companion />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask me something else' }));
+    expect(scrollIntoView).not.toHaveBeenCalled(); // focus is elsewhere
+
+    input().focus();
+    send('the hush before snowfall');
+    expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: 'nearest' }));
+    expect(scrollIntoView.mock.instances[0]).toHaveClass('companion__ask');
+  } finally {
+    delete Element.prototype.scrollIntoView;
+  }
+});
+
 test('the Weave button waits for some text', () => {
   render(<Companion />);
   expect(screen.getByRole('button', { name: 'Weave it in' })).toBeDisabled();

@@ -68,6 +68,25 @@ test('continues with a suggested choice and an edited system prompt', async () =
   expect(screen.getByText('Follow the tide', { selector: '.move__text' })).toBeInTheDocument();
 });
 
+test('credits each passage in plain words and tucks skipped busy models into a disclosure', async () => {
+  await startStory();
+  expect(screen.getByText('Written by the free mock storyteller')).toBeInTheDocument();
+  const reply = turnResponse('Lanterns rose from the seabed.', ['Swim down'], 'Follow the tide');
+  Object.assign(reply.data, {
+    provider: 'openrouter',
+    model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    skippedModels: [{ model: 'google/gemma-4-31b-it:free', status: 429 }]
+  });
+  axios.post.mockResolvedValueOnce(reply);
+  fireEvent.click(screen.getByRole('button', { name: 'Follow the tide' }));
+  await screen.findByText('Lanterns rose from the seabed.');
+  const credit = screen.getByText(/Written by nemotron-3-ultra-550b-a55b \(free\)/);
+  expect(credit).toHaveTextContent('Written by nemotron-3-ultra-550b-a55b (free) \u00b7 via openrouter \u00b7 temperature 0.9');
+  expect(credit).toHaveAttribute('title', 'openrouter \u00b7 nvidia/nemotron-3-ultra-550b-a55b:free');
+  expect(screen.getByText('1 busy model skipped')).toBeInTheDocument();
+  expect(screen.getByText(/google\/gemma-4-31b-it:free/)).toBeInTheDocument();
+});
+
 test('shows a server error and lets the reader try again', async () => {
   await startStory();
   axios.post.mockRejectedValueOnce({ response: { status: 429, data: { error: 'The free model is busy.' } } });
