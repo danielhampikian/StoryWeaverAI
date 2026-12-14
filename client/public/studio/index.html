@@ -1,0 +1,312 @@
+<!doctype html>
+<!--
+  Thesis: play the opening of a book instead of reading a pitch about it.
+  World: a paper jacket, ultramarine print, orange moon and two branching paths.
+  Story: make a choice, see what changes, then inspect who decides what to build
+  and what it might cost to keep the story going.
+  First viewport: title and choices face a full-height illustrated portal.
+  Form: the brief's interactive frontispiece, followed by an open studio ledger.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5e9">
+  <meta name="description" content="Try a choice in StoryWeaver, an AI storytelling prototype, and explore the studio behind it.">
+  <title>StoryWeaver AI | Inside the studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231835b8' d='M2 31V15a14 14 0 0128 0v16Z'/%3E%3Ccircle cx='16' cy='14' r='7' fill='%23ff793d'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --paper: #f8f5e9;
+      --ink: #141931;
+      --blue: #1835b8;
+      --orange: #ff793d;
+      --muted: #515464;
+      --line: #c5c4b9;
+      --serif: Georgia, "Times New Roman", serif;
+      --space: clamp(3rem, 6.2vw, 6.5rem);
+      color: var(--ink);
+      background: var(--paper);
+      font: 100%/1.55 "Segoe UI", Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body, p, h1, h2, h3, figure { margin: 0; }
+    h1, h2, h3 { font: 400 1em/1 var(--serif); letter-spacing: -.035em; text-wrap: balance; }
+    h1 { font-size: clamp(3rem, 6.55vw, 6rem); line-height: .98; }
+    h1 em { color: var(--blue); }
+    h2 { font-size: clamp(2.6rem, 4.8vw, 4.75rem); }
+    h3 { font-size: clamp(1.7rem, 2.7vw, 2.5rem); }
+    p { max-width: 65ch; text-wrap: pretty; }
+    p + p { margin-top: 1em; }
+    button, input, select { color: inherit; font: inherit; }
+    a { color: inherit; text-underline-offset: .22em; }
+    button, a, summary, select { cursor: pointer; }
+    :focus-visible { outline: 3px solid currentColor; outline-offset: 5px; }
+    button:focus-visible, .action:focus-visible { outline-color: var(--ink); }
+    :target { scroll-margin-top: 1rem; }
+    .spread { width: min(88%, 78rem); margin-inline: auto; }
+    .skip { position: absolute; left: 1rem; top: -10rem; z-index: 2; background: var(--paper); padding: 1rem; }
+    .skip:focus { top: 1rem; }
+    .mast, nav, .brand, footer, .choices, .action { display: flex; align-items: center; }
+    .mast, footer { justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--ink); padding-block: 1.15rem; }
+    .brand { font: bold 1.85rem var(--serif); letter-spacing: -.04em; gap: .55rem; }
+    .brand svg { width: 2.2rem; height: 2.6rem; }
+    nav { gap: clamp(1rem, 3.1vw, 3.3rem); font-size: .97rem; font-weight: 600; }
+    nav a, .brand { text-decoration: none; }
+    nav a { padding-block: .65rem; }
+    nav a:hover, footer a:hover { text-decoration: underline; color: var(--blue); }
+    nav a:last-child { border-bottom: 2px solid var(--blue); color: var(--blue); }
+    .cover { display: grid; grid-template-columns: 49% 51%; align-items: center; padding-block: clamp(2rem, 3.7vw, 4.5rem); }
+    .intro { font-size: clamp(1.08rem, 1.52vw, 1.35rem); max-width: 43ch; line-height: 1.48; margin-top: 1.45rem; }
+    .sample { max-width: 32rem; margin-top: clamp(1.5rem, 3vw, 3rem); }
+    .story { font: clamp(1.25rem, 1.78vw, 1.62rem)/1.36 var(--serif); }
+    .story::before { content: ""; display: block; width: 3rem; height: .25rem; margin-bottom: 1.2rem; background: var(--orange); }
+    .choices { gap: .7rem; flex-wrap: wrap; margin-block: 1.45rem .8rem; }
+    .action {
+      background: transparent; color: var(--blue); border: 1.5px solid var(--blue); border-radius: .28rem;
+      font-weight: 650; line-height: 1.35; padding: .9rem 1.2rem; gap: 1rem;
+      text-decoration: none; justify-content: space-between; width: fit-content;
+    }
+    .action.primary, .action:hover { background: var(--blue); color: white; }
+    .action.primary:hover { background: var(--ink); border-color: var(--ink); }
+    .action span { font-size: 1.4em; line-height: .85; font-weight: 400; }
+    .note { color: var(--muted); font-size: .92rem; }
+    [hidden] { display: none !important; }
+    .art { width: 106%; margin-left: -2%; pointer-events: none; }
+    .art svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .beam, .flock { opacity: 0; }
+    [data-ending="lamp"] .beam, [data-ending="boat"] .flock { opacity: 1; }
+    [data-ending="boat"] .vessel { transform: translate(143px,-115px) scale(.73); }
+    .vessel { transform-origin: 280px 524px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .beam, .flock { transition: opacity .6s; }
+      .vessel { transition: transform 1s cubic-bezier(.16, 1, .3, 1); }
+    }
+    .chapter { padding-block: var(--space); }
+    .split { display: grid; grid-template-columns: 43% 1fr; gap: 6%; align-items: start; }
+    .split > div { font-size: clamp(1.05rem, 1.45vw, 1.29rem); }
+    .inside { background: var(--blue); color: var(--paper); }
+    .inside em { color: #ffc19a; }
+    .inside .note { color: #d8defb; }
+    .partner { border-top: 1px solid var(--ink); }
+    .partner .action { color: var(--ink); background: var(--orange); border-color: var(--ink); margin-block: 1.5rem 1rem; font-size: 1rem; }
+    .partner .action:hover { color: white; background: var(--ink); }
+    footer { border-top: 1px solid var(--ink); border-bottom: 0; font-size: .95rem; }
+    @media (max-width: 67rem) {
+      .spread { width: 91%; }
+      .choices { gap: .5rem; }
+      .choices .action { padding: .85rem; gap: .55rem; font-size: .95rem; }
+    }
+    @media (max-width: 53rem) {
+      .spread { width: min(90%, 39rem); }
+      .mast { flex-wrap: wrap; gap: .2rem; padding-block: .9rem .3rem; }
+      nav { width: 100%; justify-content: space-between; gap: .35rem; font-size: .91rem; }
+      .cover, .split { grid-template-columns: 1fr; gap: 1.6rem; }
+      .opening { display: contents; }
+      .cover { padding-block: 1.75rem 2.4rem; gap: .8rem; }
+      h1 { font-size: clamp(2.6rem, 11.2vw, 4.75rem); }
+      .intro { margin-top: 1rem; max-width: none; }
+      .art { grid-row: 2; width: min(80%, 21rem); margin: 0 auto; }
+      .sample { margin: 0; max-width: none; }
+      .story::before { display: none; }
+      .choices { margin-block: 1rem .7rem; }
+      .choices .action { flex: 1 1 max-content; }
+    }
+    @media (max-width: 24rem) {
+      nav { font-size: .83rem; }
+      .choices .action { flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body id="top">
+  <a href="#main" class="skip">Skip to story</a>
+  <header class="mast spread">
+    <a class="brand" href="#top">
+      <svg aria-hidden="true" viewBox="0 0 40 46">
+        <path fill="#1835b8" d="M1 45V20a19 19 0 1 1 38 0v25Z"/>
+        <circle cx="20" cy="16" r="8" fill="#ff793d"/>
+        <path d="M1 29q13 0 19 9 6-9 19-9M1 35q12 0 19 8 7-8 19-8" stroke="#f8f5e9" stroke-width="2.5" fill="none"/>
+      </svg>
+      StoryWeaver AI
+    </a>
+    <nav aria-label="Studio">
+      <a href="#product">Prototype</a>
+      <a href="#partner">Partner with us <span aria-hidden="true">&#8600;</span></a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="cover spread" aria-labelledby="headline">
+      <div class="opening">
+        <div>
+          <h1 id="headline">The reader<br><em>takes the lead.</em></h1>
+          <p class="intro">StoryWeaver is an AI story game for readers who want to play. Give it a premise, then choose a path or write your own move. The story responds.</p>
+        </div>
+        <div class="sample">
+          <p class="story" id="passage" tabindex="-1">A paper boat washes up at your lighthouse. Inside, in your own handwriting: <em>“Whatever you do, don’t light the lamp.”</em></p>
+          <div class="choices" id="branches">
+            <button class="action primary" data-path="lamp">Light the lamp <span aria-hidden="true">&#8599;</span></button>
+            <button class="action" data-path="boat">Follow the boat <span aria-hidden="true">&#8600;</span></button>
+          </div>
+          <div class="choices" id="again" hidden>
+            <button class="action primary" id="restart"><span aria-hidden="true">&#8630;</span> Choose again</button>
+            <a class="action" href="#product">Inside the game <span aria-hidden="true">&#8595;</span></a>
+          </div>
+          <p class="note">Offline sample with two written endings. No live AI here.</p>
+          <noscript>Enable JavaScript to choose an ending.</noscript>
+        </div>
+      </div>
+      <figure class="art" aria-hidden="true">
+        <svg viewBox="0 0 630 632" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <path id="arch" d="M96 551V246a220 220 0 0 1 440 0v305Z"/>
+            <clipPath id="sky"><use href="#arch"/></clipPath>
+            <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(25)">
+              <circle fill="#101843" cx="2" cy="2" r=".9"/>
+            </pattern>
+            <pattern id="cuts" width="6" height="5" patternUnits="userSpaceOnUse" patternTransform="skewX(-25)">
+              <path stroke="#6482ea" stroke-width="1.2" d="M1 0v5"/>
+            </pattern>
+            <path id="spark" d="M0-12Q1-1 9 0 1 1 0 12-1 1-9 0-1-1 0-12"/>
+            <path id="gull" d="M0 0q16-3 23 6 3-12 24-16Q25-1 24 13 17 3 0 0"/>
+            <g id="boat">
+              <path d="M0 6 65 25 86-14 121 15 193-9 141 50 48 50Z" fill="#ffe4a4"/>
+              <path d="M0 6 112 35 48 50Z" fill="#ff793d"/>
+              <path d="M48 50 193-9 141 50Z" fill="#fff8df"/>
+              <path d="m86-14 9 42 26-13Z" fill="#ff793d"/>
+              <path d="M0 6 95 28 48 50" fill="url(#dots)" opacity=".38"/>
+              <path d="m98 46 47-13-13 11Z" fill="#f8cf86"/>
+            </g>
+            <g id="wave">
+              <path d="M0 0q27-9 65-2Q31-5 0 0m22 3q31-5 64 0Q54 1 22 3"/>
+            </g>
+          </defs>
+          <use href="#arch" fill="none" stroke="#1835b8" stroke-width="1.5" transform="translate(-16 -18) scale(1.05 1.03)"/>
+          <g clip-path="url(#sky)">
+            <use href="#arch" fill="#1835b8"/>
+            <use href="#arch" fill="url(#dots)" opacity=".48"/>
+            <circle cx="267" cy="238" r="132" fill="#ff793d"/>
+            <circle cx="267" cy="238" r="150" fill="none" stroke="#ffb087" stroke-width="1" stroke-dasharray="2 5"/>
+            <path fill="url(#dots)" opacity=".5" d="M142 280h251a132 132 0 0 1-251 0"/>
+            <g fill="#fff5d5">
+              <use href="#spark" x="323" y="64"/><use href="#spark" x="465" y="175"/>
+              <use href="#spark" x="159" y="157"/><use href="#spark" x="505" y="238"/>
+              <path d="M82 241q26-11 40-8 14-17 43-9 11 2 30 16l37 3Zm223 49 30-8q17-17 28-12 23 1 32 13l50 7ZM128 249h132l-47 3ZM483 324l22-9 17-4 30 6v8Z"/>
+              <circle cx="205" cy="98" r="2"/><circle cx="375" cy="83" r="2"/><circle cx="488" cy="211" r="1.7"/>
+              <circle cx="274" cy="58" r="2"/><circle cx="429" cy="135" r="1.7"/><circle cx="121" cy="210" r="2.2"/>
+            </g>
+            <path d="M94 280Q198 312 266 372L372 393H93Z" fill="#7394f0"/>
+            <path d="M90 292l37 16 13-5 59 24 25 25 51 17 29 20H90Z" fill="#2036a4"/>
+            <path d="M85 338q73 11 117 50H85Z" fill="#101843"/>
+            <path fill="#607feb" d="M94 383H541V554H94Z"/>
+            <path fill="#ffa868" d="M153 383h187l-96 7 72 3-113 6 117 6-66 4 82 10-152 9 64-11-42-3 36-5-101-6 73-9-48-2 41-4Z"/>
+            <g fill="#111942">
+              <use href="#gull" transform="translate(210 176) rotate(12) scale(.71)"/>
+              <use href="#gull" transform="translate(249 209) rotate(-10) scale(1.15)"/>
+              <use href="#gull" transform="translate(317 179) scale(.52)"/>
+              <path d="M546 306l-58 16-22 21-85-1-20 28-28 13-17 35 230 42Z"/>
+            </g>
+            <path fill="url(#cuts)" d="M407 347h-22l-21 29-24 13-24 40 21-7 28-30 14-4Zm38 3 23-2-37 65-22 4Z"/>
+            <path fill="#101843" d="M381 348v-33l25-19 37 21v31Z"/>
+            <path fill="#f8f5e9" d="M383 345v-27l21-15 14 11v31Z"/>
+            <path fill="#ff793d" d="m374 320 28-26 38 4 12 23-47-20Z"/>
+            <path fill="#101843" d="M393 345v-18h9v18Zm13-31h5v7h-5Z"/>
+            <path fill="#f8f5e9" d="m422 342 12-118h24l11 118Z"/>
+            <path fill="#ff793d" d="m432 244 27-11 3 25-33 14Zm-6 56 38-15 3 27-44 17Z"/>
+            <path fill="url(#dots)" d="m448 226 10-2 11 118h-17Z"/>
+            <path fill="#101843" d="M443 329h7v13h-7Zm0-57h5v9h-5Zm-16-51h38l-6 10h-26Zm4-6v-24h30v24Zm-6-23 21-21 21 21Z"/>
+            <path stroke="#101843" stroke-width="2" d="M422 211h48m-47 0v10m46 0v10m-23-45v-25"/>
+            <path fill="#ff793d" d="M447 161l21 4-21 5Zm-11 34h9v16h-9Zm12 0h8v16h-8Z"/>
+            <g class="beam">
+              <path fill="#fff5cc" opacity=".87" d="M445 202 74 97v220Z"/>
+              <use href="#spark" fill="white" transform="translate(445 202) scale(2.4)"/>
+              <g fill="#111942">
+                <use href="#gull" x="120" y="178"/><use href="#gull" x="260" y="226"/>
+                <use href="#gull" x="193" y="208"/><use href="#gull" x="301" y="184"/>
+              </g>
+            </g>
+            <path fill="#1835b8" d="M83 413q69-27 171 17t172-8l127-29v167H83Z"/>
+            <g class="flock">
+              <use href="#boat" transform="translate(155 375) scale(.28)"/>
+              <use href="#boat" transform="translate(226 348) scale(.21)"/>
+              <use href="#boat" transform="translate(283 331) scale(.13)"/>
+              <use href="#boat" transform="translate(318 311) scale(.08)"/>
+            </g>
+          </g>
+          <path fill="#1835b8" d="M37 405q63-3 124 45t164 35Q490 352 603 408q-48 3-54 52 30-15 67 6-60-4-83 46l-45 57-227 7-157-34Q92 444 37 405Z"/>
+          <path fill="#101843" d="M47 482q61-12 149 30 102 35 195-4 82-39 174-29-74 12-97 69 43-17 89-2-80 3-116 32H156q-22-45-91-50l39-6Z"/>
+          <path fill="url(#cuts)" d="M137 527q70 31 169 12l-83 36h-58Zm379-36q-33 18-63 66l-73 20h-39q88-66 175-86"/>
+          <path fill="#1835b8" d="M45 568q110-34 233-1t268 9q-81 27-208 22-78 0-160-20T45 568Z"/>
+          <g fill="#f8f5e9">
+            <use href="#wave" x="138" y="434"/><use href="#wave" x="355" y="463"/>
+            <use href="#wave" x="268" y="486"/><use href="#wave" x="449" y="442"/>
+            <use href="#wave" x="76" y="485"/><use href="#wave" x="378" y="530"/>
+            <use href="#wave" x="168" y="547"/><use href="#wave" x="220" y="551"/>
+            <path d="M394 485q61-57 143-67-81 22-143 67ZM70 431q40 3 106 57-62-42-106-46Z"/>
+          </g>
+          <g class="vessel"><use href="#boat" transform="translate(168 499) rotate(-4) scale(1.08)"/></g>
+          <g fill="#1835b8">
+            <use href="#spark" transform="translate(80 159) scale(1.7)"/>
+            <use href="#spark" x="557" y="321"/>
+            <use href="#wave" x="146" y="598"/><use href="#wave" x="261" y="611"/>
+            <path d="M35 455q31-4 51 16-31-13-51-16Zm499 81q26-32 61-19-33 1-61 19Z"/>
+            <circle cx="52" cy="433" r="5"/><circle cx="22" cy="404" r="3"/>
+            <circle cx="594" cy="438" r="6"/><circle cx="606" cy="495" r="3"/>
+          </g>
+          <g fill="#ff793d">
+            <use href="#spark" transform="translate(515 94) scale(2.3)"/>
+            <use href="#spark" x="55" y="197"/><use href="#spark" x="568" y="276"/>
+            <circle cx="490" cy="62" r="4"/>
+          </g>
+        </svg>
+      </figure>
+    </section>
+    <section class="inside chapter" id="product">
+      <div class="spread split">
+        <h2>Beyond the <em>two choices.</em></h2>
+        <div>
+          <p>What if you want to fold a boat of your own and send a reply? In the playable prototype, type that move. The AI writes the next passage around it.</p>
+          <p>Readers can start with their own premise and adjust the storytelling prompts. The team has tested free OpenRouter models, which have usage limits.</p>
+          <p class="note">Still in development: music while you wait, Vesper and avatars.</p>
+        </div>
+      </div>
+    </section>
+    <section class="partner chapter spread split" id="partner">
+      <h2>Help shape the next chapter.</h2>
+      <div>
+        <p>We welcome investors and partners who know how to reach readers, run playtests or bring down the cost of each AI turn.</p>
+        <p>Start with a question about the prototype or a test you could help run. Use the project’s Issues tab for a public conversation.</p>
+        <a class="action" href="https://github.com/danielhampikian/StoryWeaverAI" rel="noreferrer">Visit the GitHub project <span aria-hidden="true">&#8599;</span></a>
+        <p class="note">GitHub is public. Don’t post personal, financial or confidential information. This page doesn’t offer securities or accept investments.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="spread">
+    <span>StoryWeaver AI</span>
+    <a href="#top">Back to the story <span aria-hidden="true">&#8593;</span></a>
+  </footer>
+  <script>
+    const passage = document.getElementById("passage");
+    const branches = document.getElementById("branches");
+    const again = document.getElementById("again");
+    const opening = [...passage.childNodes];
+    const endings = {
+      lamp: "The beam catches a hundred birds carrying letters out to sea. Your handwriting on every one. Now you know why no one ever wrote back.",
+      boat: "You wade after the boat. It lifts into the air, joining a fleet of folded letters. On the smallest sail, a child has written a single word: “Thanks.”"
+    };
+
+    function turnPage(path) {
+      document.querySelector(".cover").dataset.ending = path;
+      if (path) passage.textContent = endings[path];
+      else passage.replaceChildren(...opening);
+      branches.hidden = Boolean(path);
+      again.hidden = !path;
+      passage.focus({ preventScroll: true });
+      passage.scrollIntoView({ block: "nearest" });
+    }
+    branches.querySelectorAll("button").forEach(button => {
+      button.addEventListener("click", () => turnPage(button.dataset.path));
+    });
+    document.getElementById("restart").addEventListener("click", () => turnPage(""));
+  </script>
+</body>
+</html>
