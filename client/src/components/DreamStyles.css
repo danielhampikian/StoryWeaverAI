@@ -1,0 +1,712 @@
+/* The dream layer: the living fluid, the Between screen, Vesper, the Loom, and woven threads.
+   Loaded after StoryStyles.css so it can lay the moving field under the existing portal look.
+   Rule of thumb: the field can be loud at the door and in the Between, but the reading sheet
+   always stays opaque and calm, so the story text never competes with the effect. */
+
+:root {
+  --ember: #ffb36b;
+  --veil: rgba(6, 10, 69, 0.62);
+  --glass: rgba(9, 13, 78, 0.72);
+  --glass-line: rgba(201, 204, 255, 0.28);
+}
+
+.dreamfield {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- The door: the other side is already moving ---------- */
+
+.door {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.door__field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+/* A veil that deepens toward the form, so labels and inputs keep strong contrast over the fire */
+.door__inner {
+  position: relative;
+  background: linear-gradient(to bottom,
+    rgba(6, 10, 69, 0) 0%,
+    rgba(6, 10, 69, 0.25) 14rem,
+    var(--veil) 24rem,
+    rgba(6, 10, 69, 0.82) 100%);
+}
+
+.door__title {
+  text-shadow: 0 2px 24px rgba(6, 10, 69, 0.85);
+}
+
+/* ---------- The Between ---------- */
+
+.between {
+  display: block;
+  padding: 0;
+  overflow: auto;
+  background: var(--portal-well);
+}
+
+.between__field {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* Full-screen play surface sitting under the stage. Pointer events pass through the stage's
+   empty space (pointer-events: none) and land here, so the whole screen is an instrument. */
+.between__surface {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.between__stage {
+  position: relative;
+  min-height: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: clamp(1.5rem, 6vh, 4rem) 1rem 7rem;
+  pointer-events: none;
+}
+
+.between__stage > * {
+  pointer-events: auto;
+}
+
+.between__stage .crossing__words {
+  pointer-events: none;
+  text-shadow: 0 4px 40px rgba(6, 10, 69, 0.9);
+}
+
+.between__hint {
+  margin: 0;
+  pointer-events: none;
+  font-size: 0.95rem;
+  color: var(--portal-soft);
+  text-shadow: 0 1px 12px rgba(6, 10, 69, 0.95);
+}
+
+.between__enter {
+  width: min(22rem, 100%);
+  animation: enter-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes enter-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 122, 26, 0.55); }
+  50% { box-shadow: 0 0 0 14px rgba(255, 122, 26, 0); }
+}
+
+/* ---------- Vesper ---------- */
+
+.companion {
+  width: min(34rem, 100%);
+  display: grid;
+  gap: 0.85rem;
+  text-align: left;
+  font-family: var(--display);
+}
+
+.companion--between {
+  padding: 1.35rem 1.4rem 1.2rem;
+  border: 1px solid var(--glass-line);
+  border-radius: 28px 28px 14px 14px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  color: var(--portal-ink);
+  box-shadow: 0 30px 80px rgba(3, 5, 40, 0.55);
+}
+
+.companion--inline {
+  flex: 1;
+  color: var(--ink);
+  font-style: normal;
+}
+
+.companion__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.companion__head p {
+  margin: 0;
+}
+
+/* Vesper's sigil: a small ember-lit arch that breathes while the storyteller dreams */
+.companion__sigil {
+  flex: none;
+  width: 2.1rem;
+  height: 2.6rem;
+  border-radius: 999px 999px 6px 6px;
+  background:
+    radial-gradient(circle at 50% 70%, var(--ember) 0 18%, rgba(255, 122, 26, 0.6) 32%, rgba(255, 122, 26, 0) 62%),
+    linear-gradient(to bottom, #3341f2, var(--portal-deep));
+  box-shadow: inset 0 0 0 1.5px rgba(244, 243, 255, 0.55), 0 0 18px rgba(255, 122, 26, 0.35);
+}
+
+.companion__sigil.is-dreaming {
+  animation: sigil-breathe 2.8s ease-in-out infinite;
+}
+
+@keyframes sigil-breathe {
+  0%, 100% { box-shadow: inset 0 0 0 1.5px rgba(244, 243, 255, 0.55), 0 0 10px rgba(255, 122, 26, 0.25); }
+  50% { box-shadow: inset 0 0 0 1.5px rgba(244, 243, 255, 0.8), 0 0 30px rgba(255, 122, 26, 0.6); }
+}
+
+.companion__name {
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+
+.companion__status {
+  font-size: 0.85rem;
+  color: var(--portal-soft);
+}
+
+.companion--inline .companion__status {
+  color: var(--ink-soft);
+  font-style: italic;
+  font-family: var(--prose);
+}
+
+.companion__lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.companion__line {
+  max-width: 92%;
+  padding: 0.6rem 0.85rem;
+  border-radius: 4px 16px 16px 16px;
+  font-family: var(--prose);
+  font-size: 1rem;
+  line-height: 1.5;
+  animation: line-in 380ms var(--ease-out) both;
+}
+
+.companion__line--vesper {
+  background: rgba(244, 243, 255, 0.08);
+  border: 1px solid rgba(201, 204, 255, 0.16);
+  font-style: italic;
+}
+
+.companion__line--you {
+  justify-self: end;
+  border-radius: 16px 4px 16px 16px;
+  background: rgba(255, 122, 26, 0.16);
+  border: 1px solid rgba(255, 122, 26, 0.35);
+}
+
+.companion--inline .companion__line--vesper {
+  background: rgba(27, 40, 212, 0.06);
+  border-color: rgba(27, 40, 212, 0.14);
+}
+
+.companion--inline .companion__line--you {
+  background: rgba(255, 122, 26, 0.1);
+  border-color: rgba(194, 84, 0, 0.3);
+}
+
+.companion__line.is-pending {
+  opacity: 0.6;
+  letter-spacing: 0.2em;
+}
+
+@keyframes line-in {
+  from { opacity: 0; transform: translateY(0.4rem); }
+  to { opacity: 1; transform: none; }
+}
+
+.companion__ask {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.companion__question {
+  font-weight: 700;
+  font-size: 1.02rem;
+  line-height: 1.35;
+}
+
+.companion__row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.companion__row input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.7rem 0.95rem;
+  border: 1px solid rgba(201, 204, 255, 0.45);
+  border-radius: 12px;
+  background: var(--portal-well);
+  color: var(--portal-ink);
+  font-family: var(--prose);
+}
+
+.companion__row input::placeholder {
+  color: #a4a8e6;
+}
+
+.companion--inline .companion__row input {
+  background: #fff;
+  color: var(--ink);
+  border-color: rgba(20, 22, 58, 0.25);
+}
+
+.companion--inline .companion__row input::placeholder {
+  color: #6b6f9c;
+}
+
+.companion__send {
+  flex: none;
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sodium);
+  color: var(--sodium-ink);
+  font-weight: 800;
+  transition: transform 160ms var(--ease-out), opacity 160ms ease;
+}
+
+.companion__send:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.companion__send:disabled {
+  opacity: 0.55;
+}
+
+.companion__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  font-size: 0.85rem;
+}
+
+.companion__skip {
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  opacity: 0.85;
+}
+
+.companion__queued {
+  color: var(--ember);
+  font-weight: 700;
+}
+
+.companion--inline .companion__queued {
+  color: var(--alert-line);
+}
+
+.companion__aloud {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  opacity: 0.85;
+}
+
+.companion__aloud input {
+  accent-color: var(--sodium);
+}
+
+/* Inline Vesper replaces the old "writing" line in the sheet */
+.writing {
+  align-items: flex-start;
+}
+
+.writing .writing__line {
+  margin-top: 1.4rem;
+}
+
+/* ---------- Beyond: the field moves behind the opaque sheet ---------- */
+
+.beyond {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  padding-bottom: 9rem;
+}
+
+.beyond__field {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.beyond__bar {
+  position: relative;
+}
+
+.passage__woven {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  font-family: var(--display);
+  color: var(--ink-soft);
+}
+
+.passage__woven span {
+  font-weight: 700;
+  color: var(--alert-line);
+}
+
+.threads {
+  margin: 0 0 1.25rem;
+}
+
+.threads__label {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.threads__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.thread-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding: 0.3rem 0.35rem 0.3rem 0.8rem;
+  border: 1px solid rgba(194, 84, 0, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 122, 26, 0.1);
+  font-size: 0.9rem;
+}
+
+.thread-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-chip button {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.thread-chip button:hover {
+  background: rgba(20, 22, 58, 0.1);
+}
+
+/* ---------- The Loom ---------- */
+
+.loom,
+.loom-tab {
+  position: fixed;
+  z-index: 55;
+  bottom: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.loom {
+  width: min(44rem, calc(100vw - 1.5rem));
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.65rem 0.75rem 0.7rem;
+  border: 1px solid var(--glass-line);
+  border-radius: 22px;
+  background: rgba(6, 10, 69, 0.55);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--portal-ink);
+  font-size: 0.85rem;
+  box-shadow: 0 18px 50px rgba(3, 5, 40, 0.5);
+}
+
+.loom__pad {
+  position: relative;
+  height: 4.75rem;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  border-radius: 14px;
+  background: linear-gradient(to bottom, rgba(244, 243, 255, 0.05), rgba(244, 243, 255, 0.01));
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+
+.loom__pad:focus-visible {
+  outline: 3px solid var(--sodium);
+  outline-offset: 2px;
+}
+
+/* Each thread is a vertical string of light; its hue walks from portal blue to ember */
+.loom__thread {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;
+  --hue: calc(230 - var(--t) * 205);
+}
+
+.loom__thread::before {
+  content: '';
+  position: absolute;
+  top: 0.5rem;
+  bottom: 1.4rem;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: hsl(var(--hue) 95% 72%);
+  opacity: 0.55;
+  box-shadow: 0 0 6px hsl(var(--hue) 95% 60% / 0.6);
+  transition: opacity 400ms ease, transform 400ms var(--ease-out), box-shadow 400ms ease;
+}
+
+.loom__thread.is-lit::before {
+  opacity: 1;
+  transform: scaleX(2.5);
+  box-shadow: 0 0 18px hsl(var(--hue) 100% 65%);
+  transition-duration: 40ms;
+}
+
+.loom__key {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  opacity: 0.5;
+  text-transform: uppercase;
+  padding-bottom: 0.2rem;
+}
+
+.loom__hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  pointer-events: none;
+  font-style: italic;
+  font-family: var(--prose);
+  font-size: 0.95rem;
+  color: var(--portal-soft);
+  text-shadow: 0 1px 8px rgba(6, 10, 69, 0.9);
+}
+
+.loom__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.loom__controls button,
+.loom-tab {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid rgba(244, 243, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(6, 10, 69, 0.35);
+  color: var(--portal-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.loom__controls button:hover:not(:disabled),
+.loom-tab:hover {
+  background: rgba(244, 243, 255, 0.14);
+  border-color: var(--portal-ink);
+}
+
+.loom__controls button:disabled {
+  opacity: 0.45;
+}
+
+.loom__wake {
+  background: var(--sodium) !important;
+  border-color: var(--sodium) !important;
+  color: var(--sodium-ink) !important;
+}
+
+.loom__rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.loom__rec-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: #ff5a5a;
+  opacity: 0.6;
+}
+
+.loom__rec--armed .loom__rec-dot,
+.loom__rec--recording .loom__rec-dot {
+  opacity: 1;
+  animation: rec-blink 0.9s steps(2, jump-none) infinite;
+}
+
+.loom__rec--playing .loom__rec-dot {
+  opacity: 1;
+  background: var(--sodium);
+}
+
+@keyframes rec-blink {
+  from { opacity: 1; }
+  to { opacity: 0.25; }
+}
+
+.loom__progress {
+  width: 4rem;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(244, 243, 255, 0.18);
+}
+
+.loom__progress span {
+  display: block;
+  height: 100%;
+  background: var(--sodium);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.loom__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.loom__field select {
+  padding: 0.25rem 0.4rem;
+  border: 1px solid rgba(244, 243, 255, 0.35);
+  border-radius: 8px;
+  background: var(--portal-well);
+  color: var(--portal-ink);
+  font: inherit;
+}
+
+.loom__field--volume input {
+  width: 5.5rem;
+  accent-color: var(--sodium);
+}
+
+.loom__score {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.loom__score input {
+  accent-color: var(--sodium);
+}
+
+.loom__score em {
+  color: var(--ember);
+}
+
+.loom__note {
+  color: var(--portal-soft);
+}
+
+.loom__toggle {
+  margin-right: auto;
+}
+
+.loom-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.1rem;
+  background: rgba(6, 10, 69, 0.7);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.loom-tab__glyph {
+  width: 1rem;
+  height: 0.8rem;
+  background: repeating-linear-gradient(to right, var(--ember) 0 1.5px, transparent 1.5px 4px);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .loom {
+    bottom: 0.4rem;
+    border-radius: 18px;
+  }
+
+  .loom__pad {
+    height: 4rem;
+  }
+
+  .loom__key {
+    display: none;
+  }
+
+  .companion__row {
+    flex-direction: column;
+  }
+
+  .between__stage {
+    align-content: start;
+    padding-top: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .companion__line,
+  .companion__sigil.is-dreaming,
+  .between__enter,
+  .loom__rec-dot {
+    animation: none !important;
+  }
+
+  .loom__thread::before,
+  .companion__send {
+    transition: none;
+  }
+}

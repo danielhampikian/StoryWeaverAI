@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import axios from 'axios';
 import App, { storyToText } from './App';
 
@@ -77,6 +77,64 @@ test('shows a server error and lets the reader try again', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   await screen.findByText('The sea sang back.');
   expect(axios.post.mock.calls[2][1].action).toBe('Mara sings');
+});
+
+test('answers given to Vesper while crossing are woven into the next scene', async () => {
+  let finishStart;
+  axios.post.mockReturnValueOnce(new Promise((resolve) => { finishStart = resolve; }));
+  render(<App />);
+  await screen.findByText(/Storyteller:/);
+  fireEvent.change(screen.getByLabelText(/Where does it begin/), { target: { value: 'An empty sea' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Cross the threshold' }));
+
+  // The Between screen: Vesper asks something while the first scene is written
+  expect(await screen.findByText('Stepping through')).toBeInTheDocument();
+  const vesper = screen.getByRole('textbox');
+  const question = vesper.labels[0].textContent;
+  fireEvent.change(vesper, { target: { value: 'a lighthouse keeper named Odile' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Weave it in' }));
+  expect(screen.getByText('1 thread waiting for the next scene')).toBeInTheDocument();
+
+  // The reader was talking, so the scene waits behind a door instead of yanking them away
+  await act(async () => finishStart(turnResponse('The tide went out and did not return.', ['Follow the tide'])));
+  fireEvent.click(await screen.findByRole('button', { name: 'Enter the scene' }));
+  await screen.findByText('The tide went out and did not return.');
+  expect(screen.getByRole('button', { name: 'Remove thread: a lighthouse keeper named Odile' })).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'The Loom, a dream instrument' })).toBeInTheDocument();
+
+  const woven = turnResponse('Odile lit the lamp.', [], 'Follow the tide');
+  woven.data.threads = [{ kind: 'x', answer: 'a lighthouse keeper named Odile' }];
+  axios.post.mockResolvedValueOnce(woven);
+  fireEvent.click(screen.getByRole('button', { name: 'Follow the tide' }));
+  await screen.findByText('Odile lit the lamp.');
+  expect(axios.post.mock.calls[1][1].threads).toEqual([
+    expect.objectContaining({ question, answer: 'a lighthouse keeper named Odile' })
+  ]);
+  expect(screen.getByText(/Woven in:/).parentElement).toHaveTextContent('a lighthouse keeper named Odile');
+  expect(screen.queryByRole('button', { name: /Remove thread/ })).not.toBeInTheDocument();
+});
+
+test('a queued thread can be removed before it is sent', async () => {
+  let finishStart;
+  axios.post.mockReturnValueOnce(new Promise((resolve) => { finishStart = resolve; }));
+  render(<App />);
+  await screen.findByText(/Storyteller:/);
+  fireEvent.click(screen.getByRole('button', { name: 'Cross the threshold' }));
+  fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'the smell of oranges' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Weave it in' }));
+  await act(async () => finishStart(turnResponse('Dawn.', ['Wake'])));
+  fireEvent.click(await screen.findByRole('button', { name: 'Enter the scene' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove thread: the smell of oranges' }));
+  axios.post.mockResolvedValueOnce(turnResponse('Noon.', [], 'Wake'));
+  fireEvent.click(screen.getByRole('button', { name: 'Wake' }));
+  await screen.findByText('Noon.');
+  expect(axios.post.mock.calls[1][1].threads).toBeUndefined();
+});
+
+test('a reader who just waits is carried straight into the story', async () => {
+  await startStory();
+  expect(screen.queryByRole('button', { name: 'Enter the scene' })).not.toBeInTheDocument();
+  expect(screen.queryByText('Stepping through')).not.toBeInTheDocument();
 });
 
 test('exports the story as plain text', () => {

@@ -1,6 +1,9 @@
 // src/components/StoryView.js
 // The far side of the door: a reading sheet that holds the story, your moves, and the next doors.
 import React, { useEffect, useRef, useState } from 'react';
+import DreamField from '../dream/DreamField';
+import { useDream, usePlaySurface } from '../dream/DreamContext';
+import Companion from '../companion/Companion';
 
 // Minimal inline formatting for model output: **bold** and *italic* / _italic_
 const renderInline = (text) => text
@@ -24,8 +27,11 @@ const describeTurn = (entry) => {
 
 function StoryView({
   story, isLoading, error, pendingAction, onContinue, onRetry, onDismissError,
-  onNewStory, onToggleSettings, settingsOpen, storyText, reducedMotion
+  onNewStory, onToggleSettings, settingsOpen, storyText, reducedMotion,
+  threads = [], onRemoveThread, companionProps = {}
 }) {
+  const controller = useDream();
+  const surface = usePlaySurface({ mode: 'field' });
   const [action, setAction] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
   const lastPassageRef = useRef(null);
@@ -75,7 +81,8 @@ function StoryView({
   let passageIndex = 0;
 
   return (
-    <div className="beyond">
+    <div className="beyond" {...surface}>
+      {controller && <DreamField field={controller.field} className="beyond__field" reducedMotion={reducedMotion} dim={0.35} />}
       <header className="beyond__bar">
         <span className="wordmark wordmark--light"><span className="arch-glyph" aria-hidden="true" />StoryWeaver</span>
         <nav className="beyond__actions" aria-label="Story actions">
@@ -113,6 +120,15 @@ function StoryView({
             return (
               <li key={i} className="passage" ref={isLast ? lastPassageRef : undefined} aria-label={`Passage ${passageIndex}`}>
                 {paragraphs(entry.text).map((para, p) => <p key={p}>{renderInline(para)}</p>)}
+                {entry.threads?.length > 0 && (
+                  <p className="passage__woven">
+                    <span>Woven in:</span> {entry.threads.map(t => t.answer).join(' \u00b7 ')}
+                    {entry.music?.mood && <> &middot; <em>scored {entry.music.mood}</em></>}
+                  </p>
+                )}
+                {!entry.threads?.length && entry.music?.mood && (
+                  <p className="passage__woven"><span>Scored by your loop:</span> <em>{entry.music.mood}</em></p>
+                )}
                 <p className="passage__meta">
                   {describeTurn(entry)}
                   {entry.skippedModels.length > 0 && (
@@ -129,9 +145,15 @@ function StoryView({
             </li>
           )}
           {isLoading && (
-            <li className="writing" role="status">
+            <li className="writing">
               <span className="writing__line" aria-hidden="true" />
-              The storyteller is writing what happens next...
+              <Companion
+                variant="inline"
+                characters={story.characters}
+                premise={story.setup.premise}
+                recent={story.entries.filter(e => e.kind === 'passage').slice(-1)[0]?.text || ''}
+                {...companionProps}
+              />
             </li>
           )}
         </ol>
@@ -148,6 +170,21 @@ function StoryView({
 
         <section className="next" aria-labelledby="next-title">
           <h2 id="next-title" className="next__title">What happens next is yours.</h2>
+          {threads.length > 0 && (
+            <div className="threads">
+              <p className="threads__label">Vesper will weave these into the next scene:</p>
+              <ul className="threads__list" aria-label="Threads for the next scene">
+                {threads.map(thread => (
+                  <li key={thread.id} className="thread-chip">
+                    <span>{thread.answer}</span>
+                    {onRemoveThread && (
+                      <button type="button" onClick={() => onRemoveThread(thread.id)} aria-label={`Remove thread: ${thread.answer}`}>&times;</button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {choices.length > 0 && (
             <ul className="doors" aria-label="Suggested choices">
               {choices.map((choice, i) => (

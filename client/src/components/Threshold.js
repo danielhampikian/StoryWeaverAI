@@ -1,6 +1,8 @@
 // src/components/Threshold.js
 // The setup screen: a grey wall of borrowed narrative with a doorway the reader steps through.
 import React, { useRef } from 'react';
+import DreamField from '../dream/DreamField';
+import { useDream } from '../dream/DreamContext';
 
 const BORROWED = [
   'be realistic', 'that is just how it is', 'people like you', 'stay in your lane', 'everyone knows',
@@ -17,8 +19,18 @@ const SLIDERS = [
   { key: 'emotionalVariance', label: 'Emotional weather', min: 1, max: 10, low: 'still', high: 'storm' }
 ];
 
-function Threshold({ setup, onChange, onStart, isLoading, error, config, configError, onToggleSettings, settingsOpen }) {
+function Threshold({
+  setup, onChange, onStart, isLoading, error, config, configError, onToggleSettings, settingsOpen, reducedMotion,
+  covered = false
+}) {
   const doorRef = useRef(null);
+  const controller = useDream();
+
+  // The other side is already moving: your cursor stirs the water through the doorway
+  const stir = (event) => {
+    if (event.pointerType !== 'mouse' || !controller) return;
+    controller.stir(event.clientX / (window.innerWidth || 1), event.clientY / (window.innerHeight || 1));
+  };
 
   const update = (key, value) => onChange({ ...setup, [key]: value });
 
@@ -33,8 +45,11 @@ function Threshold({ setup, onChange, onStart, isLoading, error, config, configE
     ? `${config.provider}${config.model ? ` \u00b7 ${config.model}` : ''}`
     : null;
 
+  // While the Between screen covers the door, keep keyboard and screen readers out of it
+  const coveredProps = covered ? { 'aria-hidden': true, inert: '' } : {};
+
   return (
-    <main className="threshold">
+    <main className="threshold" {...coveredProps}>
       <div className="wall" aria-hidden="true">
         {wallLines.map((line, i) => <p key={i}>{line}</p>)}
       </div>
@@ -62,7 +77,8 @@ function Threshold({ setup, onChange, onStart, isLoading, error, config, configE
         {configError && <p className="notice" role="alert">{configError}</p>}
       </section>
 
-      <form className="door" ref={doorRef} onSubmit={handleSubmit} aria-labelledby="door-title">
+      <form className="door" ref={doorRef} onSubmit={handleSubmit} onPointerMove={stir} aria-labelledby="door-title">
+        {controller && <DreamField field={controller.field} className="door__field" reducedMotion={reducedMotion} />}
         <div className="door__inner">
           <h2 id="door-title" className="door__title">Write your own.</h2>
 

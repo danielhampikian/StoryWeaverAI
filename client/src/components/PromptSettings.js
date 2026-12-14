@@ -96,6 +96,13 @@ function PromptSettings({ open, onClose, settings, onChange, config, creativityL
         </details>
       )}
 
+      {config?.narrator?.persona && (
+        <details className="settings__details">
+          <summary>{config.narrator.name || 'Vesper'}, the companion (edit in node-server/prompts.js)</summary>
+          <pre>{config.narrator.persona}</pre>
+        </details>
+      )}
+
       <details className="settings__details" open={Boolean(lastRequest)}>
         <summary>Last request sent</summary>
         {lastRequest ? (
