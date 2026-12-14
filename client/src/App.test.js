@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import axios from 'axios';
 import App, { storyToText } from './App';
 
@@ -178,4 +178,82 @@ test('exports the story as plain text', () => {
     entries: [{ kind: 'passage', text: 'One.' }, { kind: 'action', text: 'Go' }, { kind: 'passage', text: 'Two.' }]
   });
   expect(text).toBe('StoryWeaver: An empty sea\n\nCast: Mara (curious Explorer)\n\nOne.\n\n> Go\n\nTwo.\n');
+});
+
+test('the roster shows newcomers, and written-out or summoned companions ride along with the next scene', async () => {
+  window.localStorage.clear();
+  const first = turnResponse('The tide went out and did not return.', ['Follow the tide', 'Wait on the shore']);
+  first.data.newCharacters = [{ name: 'The Ferryman', type: 'spirit', trait: 'stern' }];
+  axios.post.mockResolvedValueOnce(first);
+  render(<App />);
+  await screen.findByText(/Storyteller:/);
+  fireEvent.click(screen.getByRole('button', { name: 'Cross the threshold' }));
+  await screen.findByText('The tide went out and did not return.');
+
+  const roster = screen.getByRole('region', { name: 'Cast and companions' });
+  expect(within(roster).getByRole('button', { name: /The Ferryman, stern spirit/ })).toBeInTheDocument();
+
+  // Write Mara out and summon a robot
+  fireEvent.click(within(roster).getByRole('button', { name: /^Mara/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Write out' }));
+  axios.post.mockResolvedValueOnce({ data: { characters: [{ name: 'Cog', type: 'robot', trait: 'gentle' }] } });
+  fireEvent.click(within(roster).getByRole('button', { name: 'Summon' }));
+  fireEvent.change(screen.getByLabelText('Variety'), { target: { value: 'different' } });
+  fireEvent.click(within(roster).getAllByRole('button', { name: 'Summon' })[1]);
+  expect(await within(roster).findByRole('button', { name: /Cog, gentle robot, arrives in the next scene/ })).toBeInTheDocument();
+  expect(axios.post.mock.calls[1]).toEqual(['/api/cast/summon', expect.objectContaining({ count: 1, variety: 'different' })]);
+  expect(axios.post.mock.calls[1][1].existing.map(c => c.name)).toEqual(['Mara', 'The Ferryman']);
+
+  axios.post.mockResolvedValueOnce(turnResponse('Mara stepped into the fog; Cog clanked ashore.', [], 'Follow the tide'));
+  fireEvent.click(screen.getByRole('button', { name: 'Follow the tide' }));
+  await screen.findByText('Mara stepped into the fog; Cog clanked ashore.');
+  const body = axios.post.mock.calls[2][1];
+  expect(body.characters.map(c => c.name)).toEqual(['Mara', 'The Ferryman']);
+  expect(body.cast).toEqual({
+    arriving: [{ name: 'Cog', type: 'robot', trait: 'gentle' }],
+    departing: [{ name: 'Mara', type: 'Explorer', trait: 'curious' }]
+  });
+  // Settled: Mara has left, Cog has arrived, and nothing is pending any more
+  expect(within(roster).getByRole('button', { name: /Mara, .*written out/ })).toBeInTheDocument();
+  expect(within(roster).getByRole('button', { name: /^Cog, gentle robot$/ })).toBeInTheDocument();
+  expect(screen.queryByText('Cast changes take effect in the next scene.')).not.toBeInTheDocument();
+});
+
+test('Vesper can change guise, rest while a scene is written, and be woken', async () => {
+  window.localStorage.clear();
+  await startStory();
+  const roster = screen.getByRole('region', { name: 'Cast and companions' });
+  fireEvent.click(within(roster).getByRole('button', { name: /Vesper/ }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Fox' }));
+  expect(JSON.parse(window.localStorage.getItem('sw.vesper'))).toMatchObject({ guise: 'fox' });
+  fireEvent.click(screen.getByRole('button', { name: 'Let Vesper rest' }));
+
+  let finish;
+  axios.post.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+  fireEvent.click(screen.getByRole('button', { name: 'Follow the tide' }));
+  const quiet = await screen.findByText('The storyteller is writing what happens next...');
+  expect(within(quiet.parentElement).getByRole('button', { name: 'Wake Vesper' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Vesper, your companion' })).not.toBeInTheDocument();
+  fireEvent.click(within(quiet.parentElement).getByRole('button', { name: 'Wake Vesper' }));
+  expect(screen.getByRole('region', { name: 'Vesper, your companion' })).toBeInTheDocument();
+  await act(async () => finish(turnResponse('Morning came.', [], 'Follow the tide')));
+  await screen.findByText('Morning came.');
+});
+
+test('the portrait style is remembered', async () => {
+  window.localStorage.clear();
+  await startStory();
+  fireEvent.click(screen.getByRole('radio', { name: 'Sigil' }));
+  expect(JSON.parse(window.localStorage.getItem('sw.avatarStyle'))).toBe('sigil');
+  expect(screen.getByRole('radio', { name: 'Sigil' })).toBeChecked();
+});
+
+test('export lists the cast still in the story', () => {
+  const story = { setup: { premise: '' }, characters: [], entries: [{ kind: 'passage', text: 'One.' }] };
+  const cast = [
+    { name: 'Mara', type: 'human', trait: 'brave', status: 'active' },
+    { name: 'Pip', type: 'fox', trait: 'witty', status: 'departed' },
+    { name: 'Cog', type: 'robot', trait: 'gentle', status: 'arriving' }
+  ];
+  expect(storyToText(story, cast)).toBe('StoryWeaver\n\nCast: Mara (brave human)\n\nOne.\n');
 });

@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import DreamField from '../dream/DreamField';
 import { useDream, usePlaySurface } from '../dream/DreamContext';
 import Companion from '../companion/Companion';
+import Roster from '../cast/Roster';
 
 // Minimal inline formatting for model output: **bold** and *italic* / _italic_
 const renderInline = (text) => text
@@ -54,8 +55,10 @@ const TurnMeta = ({ entry }) => {
 function StoryView({
   story, isLoading, error, pendingAction, onContinue, onRetry, onDismissError,
   onNewStory, onToggleSettings, settingsOpen, storyText, reducedMotion,
-  threads = [], onRemoveThread, companionProps = {}
+  threads = [], onRemoveThread, companionProps = {}, castOnStage, rosterProps
 }) {
+  const people = castOnStage || story.characters;
+  const resting = Boolean(companionProps.vesper?.resting);
   const controller = useDream();
   const surface = usePlaySurface({ mode: 'field' });
   const [action, setAction] = useState('');
@@ -138,11 +141,13 @@ function StoryView({
       <main className="sheet" aria-labelledby="story-title">
         <header className="sheet__head">
           <h1 id="story-title" className="sheet__title" ref={titleRef} tabIndex={-1}>{story.setup.premise || 'A story of your own'}</h1>
-          <ul className="cast" aria-label="Cast">
-            {story.characters.map(c => (
-              <li key={c.name}><strong>{c.name}</strong> {c.trait} {c.type}</li>
-            ))}
-          </ul>
+          {rosterProps ? <Roster {...rosterProps} /> : (
+            <ul className="cast" aria-label="Cast">
+              {people.map(c => (
+                <li key={c.name}><strong>{c.name}</strong> {c.trait} {c.type}</li>
+              ))}
+            </ul>
+          )}
         </header>
 
         <ol className="transcript">
@@ -182,13 +187,24 @@ function StoryView({
           {isLoading && (
             <li className="writing">
               <span className="writing__line" aria-hidden="true" />
-              <Companion
-                variant="inline"
-                characters={story.characters}
-                premise={story.setup.premise}
-                recent={story.entries.filter(e => e.kind === 'passage').slice(-1)[0]?.text || ''}
-                {...companionProps}
-              />
+              {resting ? (
+                <div className="writing__quiet">
+                  <p role="status">The storyteller is writing what happens next...</p>
+                  {companionProps.onVesper && (
+                    <button type="button" className="text-button" onClick={() => companionProps.onVesper({ resting: false })}>
+                      Wake Vesper
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <Companion
+                  variant="inline"
+                  characters={people}
+                  premise={story.setup.premise}
+                  recent={story.entries.filter(e => e.kind === 'passage').slice(-1)[0]?.text || ''}
+                  {...companionProps}
+                />
+              )}
             </li>
           )}
         </ol>

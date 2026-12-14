@@ -12,6 +12,7 @@ import axios from 'axios';
 import {
   GREETINGS, WAITING_GREETINGS, READY_LINES, MUSINGS, pickQuestion, replyTo, isQuestionForVesper, pick
 } from './vesper';
+import Portrait, { vesperCharacter } from '../cast/Portrait';
 
 const MAX_LINES = 4;
 const MUSING_EVERY_MS = 12000;
@@ -19,7 +20,8 @@ const ALOUD_TIMEOUT_MS = 9000;
 
 function Companion({
   variant = 'inline', waiting = true, ready = false, characters = [], premise = '', recent = '',
-  queued = 0, onThread, onEngage, aloud = false, onToggleAloud, model
+  queued = 0, onThread, onEngage, aloud = false, onToggleAloud, model,
+  vesper = { guise: 'moth', spin: 0 }, onVesper, avatarStyle
 }) {
   const [lines, setLines] = useState(() => [{ id: 0, from: 'vesper', text: pick(variant === 'between' ? GREETINGS : WAITING_GREETINGS) }]);
   const [question, setQuestion] = useState(() => pickQuestion({ characters }));
@@ -83,6 +85,7 @@ function Companion({
         premise,
         recent: recent.slice(-600),
         characters,
+        guise: vesper.guise,
         settings: model ? { model } : undefined
       }, { timeout: ALOUD_TIMEOUT_MS });
       settle(data.reply || fallback, { ai: Boolean(data.reply) });
@@ -118,11 +121,23 @@ function Companion({
   return (
     <section className={`companion companion--${variant}`} aria-label="Vesper, your companion">
       <header className="companion__head">
-        <span className={`companion__sigil${waiting ? ' is-dreaming' : ''}`} aria-hidden="true" />
-        <div>
+        <span className={`companion__sigil${waiting ? ' is-dreaming' : ''}`} aria-hidden="true">
+          <Portrait character={vesperCharacter(vesper.guise)} spin={vesper.spin} style={avatarStyle} size={44} />
+        </span>
+        <div className="companion__who">
           <p className="companion__name">Vesper</p>
           {status && <p className="companion__status" role="status">{status}</p>}
         </div>
+        {onVesper && (
+          <div className="companion__tools">
+            <button type="button" className="companion__tool" onClick={() => onVesper({ spin: vesper.spin + 1 })}>
+              New look<span className="visually-hidden"> for Vesper</span>
+            </button>
+            <button type="button" className="companion__tool" onClick={() => onVesper({ resting: true })}>
+              Rest<span className="visually-hidden"> Vesper</span>
+            </button>
+          </div>
+        )}
       </header>
 
       <ol className="companion__lines" aria-live="polite">

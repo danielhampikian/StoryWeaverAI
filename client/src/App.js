@@ -11,8 +11,13 @@ import LoomDock from './loom/LoomDock';
 import { DreamController } from './loom/dreamController';
 import { DreamContext } from './dream/DreamContext';
 import { scaleForSetup } from './loom/loom';
+import {
+  castFromSetup, castForRequest, applyTurn, summon, dismiss, keep, recall, respin, onStage
+} from './cast/cast';
+import { DEFAULT_STYLE, AVATAR_STYLES, moodFromSetup } from './cast/avatar';
 import './components/StoryStyles.css';
 import './components/DreamStyles.css';
+import './cast/CastStyles.css';
 
 const DEFAULT_SETUP = { premise: '', numCharacters: 2, creativityLevel: 6, emotionalVariance: 5 };
 const OFFLINE_MESSAGE = 'Could not reach the story server. Start it with "npm start" in node-server, then try again.';
@@ -32,9 +37,12 @@ const passageFrom = (data, music) => ({
   music: music || null
 });
 
-export const storyToText = (story) => {
+// Plain-text export. The cast line lists whoever is still in the story (the roster's cast when
+// there is one, otherwise the opening characters).
+export const storyToText = (story, cast) => {
+  const people = cast ? cast.filter(m => m.status !== 'departed' && m.status !== 'arriving') : story.characters;
   const lines = [story.setup.premise ? `StoryWeaver: ${story.setup.premise}` : 'StoryWeaver'];
-  lines.push(`Cast: ${story.characters.map(c => `${c.name} (${c.trait} ${c.type})`).join(', ')}`);
+  lines.push(`Cast: ${people.map(c => `${c.name} (${c.trait} ${c.type})`).join(', ')}`);
   story.entries.forEach(entry => {
     lines.push(entry.kind === 'action' ? `> ${entry.text}` : entry.text);
   });
@@ -78,6 +86,15 @@ function App() {
   const [threads, setThreads] = useState([]); // answers to Vesper waiting for the next request
   const [aloud, setAloud] = useState(() => stored('sw.vesperAloud', false));
   const [loomCollapsed, setLoomCollapsed] = useState(() => stored('sw.loomCollapsed', false));
+  // The living cast (see cast/cast.js) and how everyone is drawn
+  const [cast, setCast] = useState([]);
+  const [summoning, setSummoning] = useState(false);
+  const [summonError, setSummonError] = useState('');
+  const [avatarStyle, setAvatarStyle] = useState(() => {
+    const saved = stored('sw.avatarStyle', DEFAULT_STYLE);
+    return AVATAR_STYLES.some(s => s.id === saved) ? saved : DEFAULT_STYLE;
+  });
+  const [vesper, setVesper] = useState(() => ({ guise: 'moth', spin: 0, resting: false, ...stored('sw.vesper', {}) }));
   const engagedRef = useRef(false);
   const reducedMotion = prefersReducedMotion();
 
@@ -142,6 +159,9 @@ function App() {
       const { data } = await axios.post('/api/story/start', { setup, settings: sentSettings, ...extras });
       forgetSent(sent);
       const nextStory = { setup: { ...setup }, characters: data.characters, history: data.exchange, entries: [passageFrom(data, music)] };
+      // The opening cast, plus anyone the storyteller introduced in the first scene
+      setCast(applyTurn(castFromSetup(data.characters), { newCharacters: data.newCharacters }));
+      setSummonError('');
       rememberRequest(data, sentSettings);
       setStory(nextStory);
       // Don't yank the reader away mid-conversation or mid-melody: offer a door instead
@@ -166,16 +186,21 @@ function App() {
     setIsLoading(true);
     const sentSettings = requestSettings();
     const { sent, music, extras } = weaving();
+    // Pending cast changes ride along; applyTurn settles exactly the ones this request carried,
+    // so changes made while the scene is being written wait for the next one.
+    const { characters, changes, sentIds } = castForRequest(cast);
+    if (changes.arriving.length || changes.departing.length) extras.cast = changes;
     try {
       const { data } = await axios.post('/api/story/continue', {
         setup: story.setup,
-        characters: story.characters,
+        characters,
         history: story.history,
         action: text,
         settings: sentSettings,
         ...extras
       });
       forgetSent(sent);
+      setCast(current => applyTurn(current, { sentIds, newCharacters: data.newCharacters }));
       setStory(current => ({
         ...current,
         history: [...current.history, ...data.exchange],
@@ -190,8 +215,38 @@ function App() {
     }
   };
 
+  // Summoning is free: the server picks names and natures locally (characters.js), no AI call
+  const summonCompanions = async ({ count, variety }) => {
+    setSummoning(true);
+    setSummonError('');
+    try {
+      const { data } = await axios.post('/api/cast/summon', {
+        count,
+        variety,
+        existing: cast.map(({ name, type, trait }) => ({ name, type, trait }))
+      });
+      setCast(current => summon(current, data.characters || []));
+    } catch (err) {
+      setSummonError(errorMessage(err));
+    } finally {
+      setSummoning(false);
+    }
+  };
+
+  const changeStyle = (style) => {
+    setAvatarStyle(style);
+    store('sw.avatarStyle', style);
+  };
+
+  const changeVesper = (change) => setVesper(current => {
+    const next = { ...current, ...change };
+    store('sw.vesper', next);
+    return next;
+  });
+
   const newStory = () => {
     setStory(null);
+    setCast([]);
     setFirstScene(null);
     setPendingAction(null);
     setError('');
@@ -216,7 +271,28 @@ function App() {
     onEngage: () => { engagedRef.current = true; },
     aloud,
     onToggleAloud: toggleAloud,
-    model: settings.model.trim() || undefined
+    model: settings.model.trim() || undefined,
+    vesper,
+    onVesper: changeVesper,
+    avatarStyle
+  };
+
+  const rosterProps = {
+    cast,
+    vesper,
+    guises: config?.narrator?.guises,
+    varieties: config?.varieties,
+    avatarStyle,
+    onStyle: changeStyle,
+    mood: moodFromSetup(story?.setup || setup),
+    onRespin: id => setCast(current => respin(current, id)),
+    onDismiss: id => setCast(current => dismiss(current, id)),
+    onKeep: id => setCast(current => keep(current, id)),
+    onRecall: id => setCast(current => recall(current, id)),
+    onSummon: summonCompanions,
+    summoning,
+    summonError,
+    onVesper: changeVesper
   };
 
   const settingsPanel = (
@@ -245,11 +321,13 @@ function App() {
         onNewStory={newStory}
         onToggleSettings={() => setSettingsOpen(open => !open)}
         settingsOpen={settingsOpen}
-        storyText={storyToText(story)}
+        storyText={storyToText(story, cast)}
         reducedMotion={reducedMotion}
         threads={threads}
         onRemoveThread={removeThread}
         companionProps={companionProps}
+        castOnStage={onStage(cast)}
+        rosterProps={rosterProps}
       />
     );
   } else {

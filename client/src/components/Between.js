@@ -38,7 +38,18 @@ function Between({ portalRect, reducedMotion, ready, onEnter, premise, companion
         ) : (
           <p className="between__hint">Touch the water anywhere to make it sing.</p>
         )}
-        <Companion variant="between" waiting={!ready} ready={ready} premise={premise} {...companionProps} />
+        {companionProps?.vesper?.resting ? (
+          <div className="between__quiet">
+            <p className="between__hint">Vesper is resting. The Loom and the water are yours.</p>
+            {companionProps.onVesper && (
+              <button type="button" className="text-button text-button--light" onClick={() => companionProps.onVesper({ resting: false })}>
+                Wake Vesper
+              </button>
+            )}
+          </div>
+        ) : (
+          <Companion variant="between" waiting={!ready} ready={ready} premise={premise} {...companionProps} />
+        )}
       </div>
     </div>
   );
