@@ -78,7 +78,8 @@
   align-content: center;
   justify-items: center;
   gap: 1rem;
-  padding: clamp(1.5rem, 6vh, 4rem) 1rem 7rem;
+  /* the bottom padding keeps everything clear of the Loom dock, which floats over this screen */
+  padding: clamp(1.5rem, 6vh, 4rem) 1rem calc(var(--loom-space, 0px) + 2rem);
   pointer-events: none;
 }
 
@@ -295,6 +296,12 @@
   opacity: 0.55;
 }
 
+.companion__tip {
+  margin: -0.2rem 0 0;
+  font-size: 0.8rem;
+  color: var(--portal-soft);
+}
+
 .companion__foot {
   display: flex;
   flex-wrap: wrap;
@@ -348,7 +355,12 @@
   position: relative;
   isolation: isolate;
   background: transparent;
-  padding-bottom: 9rem;
+  padding-bottom: calc(var(--loom-space, 0px) + 2rem);
+}
+
+/* Focus and scrollIntoView stop short of the floating Loom instead of tucking things under it */
+html {
+  scroll-padding-bottom: var(--loom-space, 0px);
 }
 
 .beyond__field {
@@ -673,14 +685,29 @@
   white-space: nowrap;
 }
 
+.loom__more {
+  display: none;
+}
+
 @media (max-width: 560px) {
   .loom {
     bottom: 0.4rem;
     border-radius: 18px;
+    gap: 0.4rem;
+    padding: 0.5rem 0.6rem;
   }
 
   .loom__pad {
-    height: 4rem;
+    height: 3.25rem;
+  }
+
+  /* On phones the Loom keeps only what you need to play; the rest folds behind "More" */
+  .loom__more {
+    display: inline-flex;
+  }
+
+  .loom:not(.is-more) .loom__extra {
+    display: none;
   }
 
   .loom__key {

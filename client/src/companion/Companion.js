@@ -126,10 +126,12 @@ function Companion({
             autoComplete="off"
             value={answer}
             onChange={e => { setAnswer(e.target.value); onEngage?.(); }}
-            placeholder={`${question.placeholder}  (or ask Vesper something?)`}
+            placeholder={question.placeholder}
+            aria-describedby={`vesper-${variant}-tip`}
           />
           <button type="submit" className="companion__send" disabled={!answer.trim()}>Weave it in</button>
         </div>
+        <p id={`vesper-${variant}-tip`} className="companion__tip">Or ask Vesper anything: end it with a question mark.</p>
         <div className="companion__foot">
           <button type="button" className="companion__skip" onClick={newQuestion}>Ask me something else</button>
           {queued > 0 && <span className="companion__queued">{queued} {queued === 1 ? 'thread' : 'threads'} waiting for the next scene</span>}

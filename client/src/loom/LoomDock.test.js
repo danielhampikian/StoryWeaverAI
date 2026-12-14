@@ -70,3 +70,15 @@ test('collapses to a small tab', () => {
   expect(screen.getByRole('button', { name: 'The Loom' })).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByRole('group')).not.toBeInTheDocument();
 });
+
+test('reserves page space for itself and folds extras behind More', () => {
+  const rect = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ height: 100 });
+  setup();
+  expect(document.documentElement.style.getPropertyValue('--loom-space')).toBe('112px');
+  const more = screen.getByRole('button', { name: 'More' });
+  expect(more).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(more);
+  expect(screen.getByRole('button', { name: 'Less' })).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('region', { name: /The Loom/ })).toHaveClass('is-more');
+  rect.mockRestore();
+});

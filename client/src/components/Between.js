@@ -31,13 +31,14 @@ function Between({ portalRect, reducedMotion, ready, onEnter, premise, companion
       <div className="between__surface" {...surface} aria-hidden="true" />
       <div className="between__stage">
         <p className="crossing__words">{ready ? 'The scene is waiting' : 'Stepping through'}</p>
-        <p className="between__hint">Touch the water anywhere to make it sing.</p>
-        <Companion variant="between" waiting={!ready} ready={ready} premise={premise} {...companionProps} />
-        {ready && (
+        {ready ? (
           <button type="button" className="cross-button between__enter" ref={enterRef} onClick={onEnter}>
             Enter the scene
           </button>
+        ) : (
+          <p className="between__hint">Touch the water anywhere to make it sing.</p>
         )}
+        <Companion variant="between" waiting={!ready} ready={ready} premise={premise} {...companionProps} />
       </div>
     </div>
   );

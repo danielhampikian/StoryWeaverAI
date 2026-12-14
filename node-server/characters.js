@@ -5,7 +5,7 @@ const PERSONALITY_TRAITS = ['brave', 'curious', 'witty', 'mysterious', 'sarcasti
 
 const NAMES = {
   human: ['Mara', 'Theo', 'Ines', 'Jonah', 'Priya'],
-  robot: ['Unit K-7', 'Bolt', 'Cog-9', 'Vesper', 'Tink'],
+  robot: ['Unit K-7', 'Bolt', 'Cog-9', 'Lumen', 'Tink'], // never "Vesper": that's the companion's name
   alien: ["Zyx'ara", 'Quorl', 'Ixa', 'Nemo-Prime', 'Vrell'],
   animal: ['Pip the fox', 'Barnaby the tortoise', 'Juniper the raven', 'Moss the badger', 'Clementine the cat'],
   mutant: ['Glimmer', 'Brack', 'Hollow Jane', 'Sev', 'Ember']

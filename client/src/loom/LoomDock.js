@@ -1,6 +1,6 @@
 // The Loom dock: ten threads of light you strum, plus a tiny loop station.
 // The pad is see-through, so you play directly on top of the moving fluid.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDream, useDreamState, usePlaySurface } from '../dream/DreamContext';
 import { SCALES, SCALE_IDS, THREADS, describeLoopMood } from './loom';
 
@@ -34,6 +34,24 @@ function LoomDock({ collapsed, onToggleCollapsed }) {
   const state = useDreamState();
   const surface = usePlaySurface({ mode: 'pad' });
   const [lit, setLit] = useState(null);
+  const [more, setMore] = useState(false);
+  const dockRef = useRef(null);
+
+  // The dock floats over the page, so tell the page how much room to leave at the bottom
+  // (--loom-space). Pages pad themselves with it, and nothing ends up hidden under the Loom.
+  useLayoutEffect(() => {
+    const node = dockRef.current;
+    const root = document.documentElement;
+    if (!node) return undefined;
+    const publish = () => root.style.setProperty('--loom-space', `${Math.ceil(node.getBoundingClientRect().height + 12)}px`);
+    publish();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(publish) : null;
+    observer?.observe(node);
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty('--loom-space');
+    };
+  }, [collapsed]);
 
   useEffect(() => {
     if (state.lastThread === null) return undefined;
@@ -61,14 +79,14 @@ function LoomDock({ collapsed, onToggleCollapsed }) {
 
   if (collapsed) {
     return (
-      <button type="button" className="loom-tab" onClick={onToggleCollapsed} aria-expanded="false">
+      <button type="button" className="loom-tab" onClick={onToggleCollapsed} aria-expanded="false" ref={dockRef}>
         <span className="loom-tab__glyph" aria-hidden="true" />The Loom{state.loop === 'playing' ? ' (looping)' : ''}
       </button>
     );
   }
 
   return (
-    <section className="loom" aria-label="The Loom, a dream instrument">
+    <section className={`loom${more ? ' is-more' : ''}`} aria-label="The Loom, a dream instrument" ref={dockRef}>
       <div
         className="loom__pad"
         role="group"
@@ -108,24 +126,27 @@ function LoomDock({ collapsed, onToggleCollapsed }) {
         </button>
         {state.notes > 0 && <LoopProgress />}
         <button type="button" className="loom__small" onClick={() => controller.clearLoop()} disabled={!state.notes}>Clear loop</button>
+        <button type="button" className="loom__more" onClick={() => setMore(value => !value)} aria-expanded={more}>
+          {more ? 'Less' : 'More'}
+        </button>
 
-        <label className="loom__field">
+        <label className="loom__field loom__extra">
           <span>Scale</span>
           <select value={state.scale} onChange={e => controller.setScale(e.target.value)}>
             {SCALE_IDS.map(id => <option key={id} value={id}>{SCALES[id].label}</option>)}
           </select>
         </label>
 
-        <button type="button" className="loom__small" onClick={() => controller.setMuted(!state.muted)} aria-pressed={state.muted}>
+        <button type="button" className="loom__small loom__extra" onClick={() => controller.setMuted(!state.muted)} aria-pressed={state.muted}>
           {state.muted ? 'Unmute' : 'Mute'}
         </button>
-        <label className="loom__field loom__field--volume">
+        <label className="loom__field loom__field--volume loom__extra">
           <span>Volume</span>
           <input type="range" min="0" max="1" step="0.05" value={state.volume} onChange={e => controller.setVolume(Number(e.target.value))} />
         </label>
 
         {state.notes > 0 && (
-          <label className="loom__score">
+          <label className="loom__score loom__extra">
             <input type="checkbox" checked={state.scoreStory} onChange={e => controller.setScoreStory(e.target.checked)} />
             <span>Let the loop score the story{mood ? <em> ({mood})</em> : null}</span>
           </label>
