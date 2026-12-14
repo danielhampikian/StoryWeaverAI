@@ -1,13 +1,7 @@
 // Free, offline story generator: builds a story from templates using the chosen
 // characters, creativity level and emotional variance. No network, no API key.
 
-const NAMES = {
-  human: ['Mara', 'Theo', 'Ines', 'Jonah', 'Priya'],
-  robot: ['Unit K-7', 'Bolt', 'Cog-9', 'Vesper', 'Tink'],
-  alien: ["Zyx'ara", 'Quorl', 'Ixa', 'Nemo-Prime', 'Vrell'],
-  animal: ['Pip the fox', 'Barnaby the tortoise', 'Juniper the raven', 'Moss the badger', 'Clementine the cat'],
-  mutant: ['Glimmer', 'Brack', 'Hollow Jane', 'Sev', 'Ember']
-};
+const { NAMES } = require('../characters');
 
 const TRAIT_ACTIONS = {
   brave: 'stepped forward without hesitation',
@@ -81,16 +75,138 @@ const buildMockStory = ({ characters, creativityLevel, emotionalVariance }, rand
     .join('\n\n');
 };
 
-const createMockProvider = ({ delayMs = 0 } = {}) => ({
-  name: 'mock',
-  model: 'template',
-  configError: null,
-  async generateStory({ story }) {
-    if (delayMs > 0) {
-      await new Promise(resolve => setTimeout(resolve, delayMs));
-    }
-    return buildMockStory(story);
-  }
-});
+// --- Interactive (turn-by-turn) mock ---
 
-module.exports = { createMockProvider, buildMockStory };
+const HOOKS = [
+  'Somewhere close by, a door that had been locked for years clicked open.',
+  'Then a voice none of them recognised called their names from the dark.',
+  'At that exact moment, the ground beneath them gave a long, low shudder.',
+  'A folded note slid out from under a stone, addressed to all of them.'
+];
+
+const TWISTS = [
+  ['It did not go quite to plan, but nothing was broken that could not be fixed.', 'Halfway through, they found an old set of footprints leading somewhere new.'],
+  ['The moment they did, every lantern in sight flickered and turned a deep shade of blue.', 'It worked, and it also woke something that had been sleeping a very long time.'],
+  ['Reality hiccupped: for three heartbeats everyone spoke only in birdsong.', 'The sky folded in half like paper and a staircase unrolled down to meet them.']
+];
+
+const MOOD_BEATS = [
+  ['They traded a calm look and carried on.', 'Nobody panicked; there was even time for a small joke.'],
+  ['Hope flickered, then doubt, and for a moment they argued about what it meant.', 'Their hearts were pounding now, though nobody wanted to admit it.'],
+  ['Someone screamed; someone else laughed far too loudly. Nothing would ever be the same.', 'Tears stung, tempers flared, and a promise was made that could not be taken back.']
+];
+
+const choicePool = (cast) => {
+  const a = cast[0]?.name || 'the hero';
+  const b = (cast[1] || cast[0])?.name || 'a stranger';
+  return [
+    `${a} investigates the strange sound`,
+    `Ask ${b} what they are really hiding`,
+    'Run for the nearest exit before it is too late',
+    `${b} tries something reckless`,
+    'Follow the trail deeper into the unknown',
+    'Stop, listen, and wait to see what happens'
+  ];
+};
+
+const pickDistinct = (array, count, random) => {
+  const pool = [...array];
+  const picked = [];
+  while (picked.length < count && pool.length) {
+    picked.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+  }
+  return picked;
+};
+
+const formatChoices = (choices) => `CHOICES:\n${choices.map((c, i) => `${i + 1}. ${c}`).join('\n')}`;
+
+// Threads the reader gave Vesper while waiting, woven in so the free mock shows the feature working
+const THREAD_TEMPLATES = [
+  (who, answer) => `${who} noticed it then, plain as anything: ${answer}. It felt like a message meant for them.`,
+  (who, answer) => `Out of nowhere, ${who} thought of ${answer}, and the air itself seemed to agree.`,
+  (who, answer) => `Somewhere just out of sight there was ${answer}, and ${who} could not stop thinking about it.`
+];
+
+const MUSIC_TEMPLATES = [
+  (mood) => `A ${mood} music hung in the air, as if the world were humming to itself.`,
+  (mood) => `Far off, something played a ${mood} tune, and the scene leaned into its rhythm.`
+];
+
+const weaveThreads = (cast, threads = [], music, random) => {
+  const lines = threads.map((thread) => {
+    const answer = String(thread.answer).trim().replace(/[.!?]+$/, '');
+    return pick(THREAD_TEMPLATES, random)(pick(cast, random).name, answer);
+  });
+  if (music && music.mood) lines.push(pick(MUSIC_TEMPLATES, random)(music.mood));
+  return lines.join(' ');
+};
+
+// Short in-character replies for Vesper when the narrator is asked to "dream aloud" in mock mode
+const NARRATOR_REPLIES = [
+  (echo) => `${echo}. I will carry that across the threshold for you; the storyteller listens to me, mostly.`,
+  (echo) => `Ah, ${echo}. That has a weight to it. Tell me, does it feel warm or cold in your hands?`,
+  (echo) => `${echo}. Hold onto it. Stories bend toward the things we refuse to forget.`,
+  (echo) => `I heard you: ${echo}. Funny how the smallest things are the ones that open doors.`
+];
+
+const STOPWORDS = new Set('i me my a an the and or but to of in on at it is was are be with that this for you your just like'.split(' '));
+const echoOf = (message) => {
+  const words = String(message || '').toLowerCase().match(/[a-z'\u00c0-\u024f]+/g) || [];
+  const key = words.filter(w => !STOPWORDS.has(w)).sort((a, b) => b.length - a.length)[0];
+  return key ? key.charAt(0).toUpperCase() + key.slice(1) : 'That';
+};
+
+const buildMockNarratorReply = (message, random = Math.random) => pick(NARRATOR_REPLIES, random)(echoOf(message));
+
+// context: { kind: 'start' | 'continue' | 'narrator', setup: { premise, creativityLevel, emotionalVariance },
+//            characters, action, threads, music, message }
+const buildMockTurn = ({ kind, setup = {}, characters = [], action, threads, music, message }, random = Math.random) => {
+  if (kind === 'narrator') return buildMockNarratorReply(message, random);
+  const cast = characters.length ? characters : [{ name: 'Mara', type: 'human', trait: 'brave' }];
+  const creativity = tier(setup.creativityLevel || 5);
+  const emotion = tier(setup.emotionalVariance || 5);
+  let paragraphs;
+
+  if (kind === 'start') {
+    const premise = (setup.premise || '').trim().replace(/[.!?]+$/, '');
+    const opening = `In ${pick(SETTINGS[creativity], random)}, ${pick(PROBLEMS[creativity], random)}.` +
+      (premise ? ` Nobody knew it yet, but this was the start of a tale best summed up as: ${premise}.` : '');
+    const introductions = cast
+      .map(c => `${c.name}, ${withArticle(c.trait)} ${c.type}, ${TRAIT_ACTIONS[c.trait] || 'watched carefully'}.`)
+      .join(' ');
+    paragraphs = [opening, introductions, `${pick(MOOD_BEATS[emotion], random)} ${pick(HOOKS, random)}`];
+  } else {
+    const actor = pick(cast, random);
+    const cleanAction = String(action || '').trim().replace(/[.!?]+$/, '');
+    paragraphs = [
+      `"${cleanAction}." That was the plan, and ${actor.name} saw it through without a second thought.`,
+      `${pick(TWISTS[creativity], random)} ${pick(MOOD_BEATS[emotion], random)}`,
+      pick(HOOKS, random)
+    ];
+  }
+
+  const woven = weaveThreads(cast, threads, music, random);
+  if (woven) paragraphs.splice(paragraphs.length - 1, 0, woven);
+
+  return [...paragraphs, formatChoices(pickDistinct(choicePool(cast), 3, random))].join('\n\n');
+};
+
+const createMockProvider = ({ delayMs = 0 } = {}) => {
+  const wait = () => (delayMs > 0 ? new Promise(resolve => setTimeout(resolve, delayMs)) : Promise.resolve());
+  return {
+    name: 'mock',
+    model: 'template',
+    fallbackModels: [],
+    configError: null,
+    async complete({ context }) {
+      await wait();
+      return { text: buildMockTurn(context || {}), model: 'template', attempts: [] };
+    },
+    async generateStory({ story }) {
+      await wait();
+      return buildMockStory(story);
+    }
+  };
+};
+
+module.exports = { createMockProvider, buildMockStory, buildMockTurn, buildMockNarratorReply };
