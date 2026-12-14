@@ -58,10 +58,13 @@
     nav a:last-child { border-bottom: 2px solid var(--blue); color: var(--blue); }
     .cover { display: grid; grid-template-columns: 49% 51%; align-items: center; padding-block: clamp(2rem, 3.7vw, 4.5rem); }
     .intro { font-size: clamp(1.08rem, 1.52vw, 1.35rem); max-width: 43ch; line-height: 1.48; margin-top: 1.45rem; }
-    .sample { max-width: 32rem; margin-top: clamp(1.5rem, 3vw, 3rem); }
+    .sample { max-width: 32rem; margin-top: clamp(1.5rem, 2.4vw, 2.4rem); }
     .story { font: clamp(1.25rem, 1.78vw, 1.62rem)/1.36 var(--serif); }
     .story::before { content: ""; display: block; width: 3rem; height: .25rem; margin-bottom: 1.2rem; background: var(--orange); }
-    .choices { gap: .7rem; flex-wrap: wrap; margin-block: 1.45rem .8rem; }
+    .choices { gap: .7rem; flex-wrap: wrap; margin-block: 1.25rem .6rem; }
+    .third { padding: .55rem 0; text-align: left; border: 0; background: none; color: var(--blue); font-weight: 600; }
+    .third:hover { text-decoration: underline; text-underline-offset: .2em; }
+    .third span { font-size: 1.3em; margin-right: .3rem; }
     .action {
       background: transparent; color: var(--blue); border: 1.5px solid var(--blue); border-radius: .28rem;
       font-weight: 650; line-height: 1.35; padding: .9rem 1.2rem; gap: 1rem;
@@ -75,8 +78,9 @@
     .art { width: 106%; margin-left: -2%; pointer-events: none; }
     .art svg { width: 100%; height: auto; display: block; overflow: visible; }
     .beam, .flock { opacity: 0; }
-    [data-ending="lamp"] .beam, [data-ending="boat"] .flock { opacity: 1; }
-    [data-ending="boat"] .vessel { transform: translate(143px,-115px) scale(.73); }
+    [data-ending="chain"] .beam, [data-ending="stamp"] .flock { opacity: 1; }
+    [data-ending="stamp"] .vessel { transform: translate(143px,-115px) scale(.73); }
+    [data-ending="row"] .vessel { transform: translate(12px,-5px) scale(1.26); }
     .vessel { transform-origin: 280px 524px; }
     @media (prefers-reduced-motion: no-preference) {
       .beam, .flock { transition: opacity .6s; }
@@ -88,6 +92,72 @@
     .inside { background: var(--blue); color: var(--paper); }
     .inside em { color: #ffc19a; }
     .inside .note { color: #d8defb; }
+    .inside a { display: inline-block; margin-top: 1rem; font-weight: 600; font-size: 1rem; }
+    .desk { grid-template-columns: 35% 1fr; gap: 8%; }
+    .desk h2 { margin-bottom: 1.5rem; }
+    .desk .note { margin-top: 1rem; }
+    .directory { border-bottom: 1px solid var(--ink); }
+    details { border-top: 1px solid var(--ink); }
+    summary {
+      display: flex; gap: 1rem; align-items: center; justify-content: space-between;
+      padding: 1.25rem .2rem; list-style: none; font-size: 1.15rem;
+      font-weight: 600; line-height: 1.4;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; color: var(--blue); font: 1.6rem/1 Arial, sans-serif; }
+    details[open] > summary::after { content: "\2212"; }
+    summary:hover, details[open] > summary { color: var(--blue); }
+    summary small { color: var(--muted); display: block; font-size: .95rem; font-weight: 400; margin-top: .2rem; }
+    .directory p { font-size: 1.05rem; }
+    .directory p:last-child { margin-bottom: 1.75rem; }
+    .directory a { color: var(--blue); }
+    .stages { border-top: 1px solid var(--ink); }
+    .stages ol { margin: 0; padding: 0; counter-reset: gate -1; list-style: none; }
+    .stages li { counter-increment: gate; display: grid; grid-template-columns: 3rem 1fr; gap: 1rem; }
+    .stages li::before {
+      content: counter(gate); background: var(--blue); color: white; text-align: center;
+      font: 1.65rem/3.2rem var(--serif); height: 3rem; border-radius: 50% 50% 0 0;
+    }
+    .stages li:first-child::before { background: var(--orange); color: var(--ink); }
+    .stages li + li { padding-top: 1.85rem; margin-top: 1.85rem; border-top: 1px solid var(--line); }
+    .stages h3 { font-size: clamp(1.5rem, 2.3vw, 2rem); margin: .35rem 0 .75rem; }
+    .stages li p, .stages summary { font-size: 1.05rem; }
+    .stages details { margin-top: .75rem; border-top: 0; }
+    .stages summary { color: var(--blue); padding: .6rem 0; width: fit-content; }
+    .economics { background: var(--ink); color: var(--paper); }
+    .economics h2 { color: var(--orange); }
+    .economics .note { color: #d0d4ed; }
+    .economics .intro { max-width: 60ch; }
+    .presets { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-block: 2rem; }
+    .presets button { color: var(--paper); border-color: currentColor; }
+    .presets button:hover, .presets [aria-pressed="true"] { color: var(--ink); background: var(--paper); border-color: var(--paper); }
+    .presets button:focus-visible { outline-color: var(--paper); }
+    .calculator { grid-template-columns: 44% 1fr; gap: 8%; font-variant-numeric: tabular-nums; }
+    .calculator h3 { margin-bottom: 1.5rem; }
+    .calculator label, .bill > div {
+      display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+      font-size: 1rem; padding: .6rem 0; border-top: 1px solid #505571;
+    }
+    .calculator input {
+      width: 8.5rem; padding: .5rem .3rem; background: #242b4c; color: var(--paper);
+      border: 1px solid #9097b8; border-radius: .2rem; text-align: right;
+    }
+    .calculator input:invalid { border-color: var(--orange); }
+    .calculator .note, .calculator a { font-size: .95rem; }
+    .calculator a { display: none; }
+    .result { font-size: clamp(2rem, 5vw, 4.6rem); line-height: 1.1; letter-spacing: -.035em; overflow-wrap: anywhere; }
+    .result[data-sign="negative"], #problem { color: #ffa177; }
+    .balance .note { margin: .5rem 0 1.25rem; }
+    .bill { margin-block: 0 1rem; }
+    .bill dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+    .threshold { color: #ffc19a; margin-bottom: 1rem; }
+    .method { margin-top: 2rem; border-color: #9097b8; }
+    .economics .method summary, .economics .method summary::after { color: var(--paper); }
+    .method summary:hover { text-decoration: underline; }
+    .method p { max-width: 72ch; }
+    @media (min-width: 53.01rem) and (min-height: 40rem) {
+      .desk > div:first-child { position: sticky; top: 2rem; }
+    }
     .partner { border-top: 1px solid var(--ink); }
     .partner .action { color: var(--ink); background: var(--orange); border-color: var(--ink); margin-block: 1.5rem 1rem; font-size: 1rem; }
     .partner .action:hover { color: white; background: var(--ink); }
@@ -106,11 +176,20 @@
       .cover { padding-block: 1.75rem 2.4rem; gap: .8rem; }
       h1 { font-size: clamp(2.6rem, 11.2vw, 4.75rem); }
       .intro { margin-top: 1rem; max-width: none; }
-      .art { grid-row: 2; width: min(80%, 21rem); margin: 0 auto; }
+      .art { grid-row: 2; width: min(76%, 21rem); margin: 0 auto; }
       .sample { margin: 0; max-width: none; }
       .story::before { display: none; }
       .choices { margin-block: 1rem .7rem; }
       .choices .action { flex: 1 1 max-content; }
+      .calculator { gap: 2.25rem; }
+      .calculator a { display: inline-block; padding-block: .8rem; }
+      .calculator input { width: 7.4rem; }
+      .balance { grid-row: 1; }
+      .bill > div { flex-wrap: wrap; gap: .25rem 1rem; }
+      .bill dd { margin-left: auto; }
+      .stages li { grid-template-columns: 2.3rem 1fr; gap: .75rem; }
+      .stages li::before { height: 2.4rem; font-size: 1.3rem; line-height: 2.5rem; }
+      .presets button { padding: .8rem .85rem; }
     }
     @media (max-width: 24rem) {
       nav { font-size: .83rem; }
@@ -130,8 +209,10 @@
       StoryWeaver AI
     </a>
     <nav aria-label="Studio">
-      <a href="#product">Prototype</a>
-      <a href="#partner">Partner with us <span aria-hidden="true">&#8600;</span></a>
+      <a href="#studio">Studio</a>
+      <a href="#milestones">Milestones</a>
+      <a href="#economics">Economics</a>
+      <a href="#partner">Partner <span aria-hidden="true">&#8600;</span></a>
     </nav>
   </header>
   <main id="main">
@@ -139,19 +220,20 @@
       <div class="opening">
         <div>
           <h1 id="headline">The reader<br><em>takes the lead.</em></h1>
-          <p class="intro">StoryWeaver is an AI story game for readers who want to play. Give it a premise, then choose a path or write your own move. The story responds.</p>
+          <p class="intro">StoryWeaver is an AI story game. Set the scene, then choose a path or write your own move to change what happens next.</p>
         </div>
         <div class="sample">
-          <p class="story" id="passage" tabindex="-1">A paper boat washes up at your lighthouse. Inside, in your own handwriting: <em>“Whatever you do, don’t light the lamp.”</em></p>
+          <p class="story" id="passage" tabindex="-1">At dawn, the sea returns every ship it ever swallowed. <em>Your mother waves from the first deck.</em></p>
           <div class="choices" id="branches">
-            <button class="action primary" data-path="lamp">Light the lamp <span aria-hidden="true">&#8599;</span></button>
-            <button class="action" data-path="boat">Follow the boat <span aria-hidden="true">&#8600;</span></button>
+            <button class="action primary" data-path="row">Row out <span aria-hidden="true">&#8599;</span></button>
+            <button class="action" data-path="chain">Raise the harbor chain <span aria-hidden="true">&#8600;</span></button>
+            <button class="third" data-path="stamp"><span aria-hidden="true">&#8627;</span> I stamp “RETURN TO SENDER” on the tide.</button>
           </div>
           <div class="choices" id="again" hidden>
             <button class="action primary" id="restart"><span aria-hidden="true">&#8630;</span> Choose again</button>
             <a class="action" href="#product">Inside the game <span aria-hidden="true">&#8595;</span></a>
           </div>
-          <p class="note">Offline sample with two written endings. No live AI here.</p>
+          <p class="note">An authored sample. All three paths work offline without AI.</p>
           <noscript>Enable JavaScript to choose an ending.</noscript>
         </div>
       </div>
@@ -243,7 +325,15 @@
             <use href="#wave" x="168" y="547"/><use href="#wave" x="220" y="551"/>
             <path d="M394 485q61-57 143-67-81 22-143 67ZM70 431q40 3 106 57-62-42-106-46Z"/>
           </g>
-          <g class="vessel"><use href="#boat" transform="translate(168 499) rotate(-4) scale(1.08)"/></g>
+          <g class="vessel" transform="rotate(-4 270 520)">
+            <path d="M260 512V389" stroke="#101843" stroke-width="5"/>
+            <path d="M257 395Q218 430 190 479L257 470Z" fill="#fff8df"/>
+            <path d="M265 400Q309 430 326 478L265 470Z" fill="#ff793d"/>
+            <path d="M260 390q26-15 53-2-13 0-28 8l-25 6Z" fill="#101843"/>
+            <path d="M326 513v-26l-9-12m9 20 11-9 4-13" fill="none" stroke="#101843" stroke-width="4"/>
+            <circle cx="326" cy="482" r="5" fill="#101843"/>
+            <use href="#boat" transform="translate(168 492) scale(1.08)"/>
+          </g>
           <g fill="#1835b8">
             <use href="#spark" transform="translate(80 159) scale(1.7)"/>
             <use href="#spark" x="557" y="321"/>
@@ -262,12 +352,166 @@
     </section>
     <section class="inside chapter" id="product">
       <div class="spread split">
-        <h2>Beyond the <em>two choices.</em></h2>
+        <h2>What if you want a <em>fourth choice?</em></h2>
         <div>
-          <p>What if you want to fold a boat of your own and send a reply? In the playable prototype, type that move. The AI writes the next passage around it.</p>
-          <p>Readers can start with their own premise and adjust the storytelling prompts. The team has tested free OpenRouter models, which have usage limits.</p>
+          <p>In the playable prototype you can type it. You set the premise, adjust the storytelling prompts and steer each AI-written passage. The studio has tried free OpenRouter models as a fallback. They have usage limits and haven’t proven they can handle scale.</p>
+          <p><strong>The business idea:</strong> if players come back for longer adventures, test selling a clearly capped number of extra AI turns. Writing your own move should always be free.</p>
           <p class="note">Still in development: music while you wait, Vesper and avatars.</p>
+          <a href="#studio">See who made the call <span aria-hidden="true">&#8595;</span></a>
         </div>
+      </div>
+    </section>
+    <section id="studio" class="spread chapter split desk">
+      <div>
+        <h2>Inside the AI studio</h2>
+        <p>On <time datetime="2026-12-14">14 December 2026</time>, one AI director commissioned eight AI department heads. Each delegated to one AI specialist. All 16 assignments returned drafts, decisions or a checked model.</p>
+        <p><strong>The director’s call:</strong> prove that a move beyond the menu changes what happens next before buying traffic. Test repeat play before charging.</p>
+        <p class="note">These are AI roles, not employees or credentials. No outreach, recruiting, player study, spending or launch took place.</p>
+      </div>
+      <div class="directory">
+        <details>
+          <summary><span>Product, Design &amp; Player Research<small>Player Researcher · Can players act without help?</small></span></summary>
+          <p><strong>Study task.</strong> Enter “A clockwork owl guards a locked library.” Write an original way to persuade it to open the door. Ask: “What changed because of your move?”</p>
+          <p><strong>Decision.</strong> A click alone doesn’t show control. At least 10 of 12 players must act unaided and point to a specific consequence caused by their move in the very next scene. Timeouts and ignored moves fail.</p>
+          <p><strong>Next.</strong> The Product Head writes the moderator script after clearance.</p>
+        </details>
+        <details>
+          <summary><span>Creative, Game, Narrative, Art &amp; Audio<small>Interactive Writer · What counts as a third path?</small></span></summary>
+          <p><strong>Authored scene.</strong> “At dawn, the sea returns every ship it ever swallowed. Your mother waves from the first deck.” Instead of rowing out or raising the harbor chain: “I stamp ‘RETURN TO SENDER’ on the tide.”</p>
+          <p><strong>Consequence.</strong> “The tide rolls uphill, delivering a ship to each drowned sailor’s doorstep.” <a href="#main">Play the example</a>.</p>
+          <p><strong>Next.</strong> The Creative Head and Product agree on how to score a causal change rather than a paraphrase. Require 10 of 12 successes before a separate immersion study. Delaying polish could hurt first impressions.</p>
+        </details>
+        <details>
+          <summary><span>Engineering, AI Platform, SRE &amp; QA<small>Reliability Specialist · What happens when generation fails?</small></span></summary>
+          <p><strong>Offline test plan.</strong> Three invented premises, two move types and four paths: normal, timeout, rate limit, both routes fail. The Engineering Head must run all 24 and get 24 expected outcomes, including clear failures that preserve story state.</p>
+          <p><strong>Limits.</strong> Allow at most one approved fallback within 60 seconds total per generation. Confirm capacity for 24 pilot generations plus possible retries. Stop at quota, with no paid overflow.</p>
+          <p><strong>Live test.</strong> At least 11 of 12 sessions must deliver both opening and continuation on time. Simulation alone can’t prove live capacity.</p>
+        </details>
+        <details>
+          <summary><span>Security Governance, Privacy, Trust &amp; Safety<small>Privacy Policy Specialist · What must players know?</small></span></summary>
+          <p><strong>Consent draft, not clearance.</strong> “Invented stories only. Never enter personal information. Researchers won’t store story text. OpenRouter and downstream providers may process your inputs. Deletion cannot be guaranteed. You may withdraw anytime.”</p>
+          <p><strong>Next.</strong> The Privacy Head documents retention, training, sharing and deletion for every route, then revises the notice for human review. Unverified terms block the pilot.</p>
+          <p><strong>Stop rules.</strong> Require 12 explicit adult consents out of 12, no story text stored by researchers and no submissions after withdrawal. Stop immediately on personal data, withdrawal or harm.</p>
+        </details>
+        <details>
+          <summary><span>Data, Analytics &amp; Experimentation<small>Measurement Specialist · Who comes back?</small></span></summary>
+          <p><strong>Counting rules.</strong> A starter makes a first consenting premise submission on UTC day 0. An active player receives a continuation after a chosen or typed move. The opening alone doesn’t count. Monthly active players are distinct actives over 30 completed UTC days.</p>
+          <p><strong>Next.</strong> The Data Head verifies counts and deletion with Privacy. Use aggregate tallies only in the pilot. For the later cohort, use just a random token, UTC date, event type and cohort. Count once per window. A token is not a verified person.</p>
+          <p><strong>Thresholds.</strong> Of all 100 starters, at least 60 must be active on day 0 and at least 20 on UTC day +7. Wait until all windows close. Don’t infer retention from the 12-person pilot.</p>
+        </details>
+        <details>
+          <summary><span>Marketing, Growth, Partnerships, Community, Support &amp; Live Ops<small>Community Producer · Where could a first test run?</small></span></summary>
+          <p><strong>Invitation draft.</strong> “The oracle offers two futures. Write a third.” Only after clearance may the producer seek moderator permission in one interactive-fiction Discord. Cap the pilot at 12 voluntary adults. No ads. Self-selected fans don’t represent the market.</p>
+          <p><strong>Support plan.</strong> Ask privately: “Where did the story ignore your choice?” No pasted stories. Escalate harm immediately, pass anonymous issue categories to Design and report fixes back. Pause expansion if the agency test fails.</p>
+        </details>
+        <details>
+          <summary><span>Finance, Monetization &amp; Investor Relations<small>Unit Economist · Can paid turns cover free play?</small></span></summary>
+          <p><strong>Work returned.</strong> A <a href="#economics">checked model</a> of payer share, usage and costs for both tiers. The Finance Head next reconciles actual provider bills with Engineering’s usage counts, including retries on both tiers.</p>
+          <p><strong>Decision.</strong> After retention, cost and consumer review, seek separate approval to test clearly capped extra capacity. Transparent limits may constrain exploration. Don’t scale if measured payer share misses the recalculated break-even point or costs exceed approval.</p>
+        </details>
+        <details>
+          <summary><span>Operations, People, Legal Coordination &amp; Compliance<small>Release Operations Specialist · Who can lift the hold?</small></span></summary>
+          <p><strong>Hold notice.</strong> The Operations Head requests named humans for privacy, engineering, moderation and release. Record provider terms, consent, capacity, costs and escalation evidence. Require every signoff and zero serious incidents.</p>
+          <p><strong>Human control.</strong> Privacy or Engineering may halt the pilot. The moderator stops unsafe sessions. Only the human release owner can restart after remediation, retesting and renewed approvals. Oversight comes before speed. AI cannot approve itself.</p>
+        </details>
+      </div>
+    </section>
+    <section id="milestones" class="spread chapter split desk stages">
+      <div>
+        <h2>What would earn a million players?</h2>
+        <p>One million monthly active players and profitability are goals. Every threshold here is proposed, not an achieved result or approval to scale.</p>
+        <p class="note">There’s no verified traction, funding, budget, price, cost base, investment terms or returns.</p>
+      </div>
+      <ol start="0">
+        <li>
+          <div>
+            <h3>External pilot on hold</h3>
+            <p>Development can continue. Keep research offline until the human owners clear privacy, consent, capacity, cost and safety checks. No AI role can release the pilot.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Prove the player made a difference</h3>
+            <p>12 adults, one opening and one custom continuation each. No new cash, though staff time still costs money. Require <strong>10/12 unaided causal successes</strong> and <strong>11/12 timely sessions</strong>. Don’t replace failures. Miss either target and the team must fix and retest before expanding.</p>
+            <details>
+              <summary>Why ten?</summary>
+              <p>Growth proposed 8/12, Product 9/12 and Operations nine completions. The director chose Creative’s stricter 10/12: the player must explain a specific consequence in the next scene. That also covers Data’s ten unaided activations. Engineering’s timing test remains separate.</p>
+            </details>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Test repeat play</h3>
+            <p>Seek separate approval for 100 new starters. Require 60 or more active on day 0 and 20 or more active on UTC day +7, both out of all 100. A continuation counts, an opening alone doesn’t.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Test a price for extra turns</h3>
+            <p>Only after repeat play passes, review actual costs, billing, rights, cancellation and refunds. Get separate approval for a bounded test of extra generation capacity.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Grow one cohort at a time</h3>
+            <p>Before each expansion, recheck retention, paid-provider capacity, safety, support load and economics. Stop if the next cohort adds no positive contribution after acquisition costs.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+    <section class="economics chapter" id="economics">
+      <div class="spread">
+        <h2>Can paid turns cover free play?</h2>
+        <p class="intro">At one million monthly active players, the model depends on how many pay and how much every turn costs. Try the downside: payer share falls from 5% to 2% and the cost per generation doubles.</p>
+        <p class="note">Illustrative USD per 30 days, not a profit forecast. Demand, churn, usage, provider pricing, staffing costs and scale are unverified.</p>
+        <div class="presets" role="group" aria-label="Load assumptions">
+          <button class="action" id="baseline" aria-pressed="true">Baseline</button>
+          <button class="action" id="downside" aria-pressed="false">Downside</button>
+          <span class="note" id="custom" hidden>Custom assumptions</span>
+        </div>
+        <noscript>Enable JavaScript to calculate scenarios.</noscript>
+        <div class="split calculator">
+          <div id="assumptions">
+            <h3>Edit assumptions</h3>
+            <label>Monthly active players <input id="players" type="number" required min="1" max="100000000" value="1000000"></label>
+            <label>Payer share (%) <input id="share" type="number" required min="0" max="100" step="0.0001" value="5"></label>
+            <label>Price per payer ($) <input id="price" type="number" required min="0" max="10000" step="0.01" value="8"></label>
+            <label>Fees on gross sales (%) <input id="fee" type="number" required min="0" max="100" step="0.01" value="10"></label>
+            <label>Generations per free player <input id="free" type="number" required min="0" max="100000" step="0.1" value="12"></label>
+            <label>Generations per payer <input id="paid" type="number" required min="0" max="100000" step="0.1" value="120"></label>
+            <label>Cost per generation ($) <input id="cost" type="number" required min="0" max="10" step="0.00001" value="0.003"></label>
+            <label>Other cost per player ($) <input id="variable" type="number" required min="0" max="10000" step="0.0001" value="0.04"></label>
+            <label>Fixed costs ($) <input id="fixed" type="number" required min="0" max="1000000000" value="180000"></label>
+            <p class="note">Generation averages include openings and retries. Other variable costs apply to all active players.</p>
+            <p id="problem" role="alert"></p>
+            <a href="#balance">See the updated balance <span aria-hidden="true">&#8593;</span></a>
+          </div>
+          <div class="balance" id="balance">
+            <h3>30-day balance</h3>
+            <div aria-live="polite" aria-atomic="true">
+              <div class="result" id="result"></div>
+              <p class="note">Before acquisition, refunds and taxes</p>
+              <p class="threshold" id="threshold"></p>
+            </div>
+            <dl class="bill" id="bill" hidden>
+              <div><dt>Gross sales</dt><dd id="gross"></dd></div>
+              <div><dt>Fees</dt><dd id="fees"></dd></div>
+              <div><dt>Sales after fees</dt><dd id="net"></dd></div>
+              <div><dt>Free player AI costs</dt><dd id="freeCost"></dd></div>
+              <div><dt>Paying player AI costs</dt><dd id="paidCost"></dd></div>
+              <div><dt>Other variable costs</dt><dd id="other"></dd></div>
+              <div><dt>Fixed costs</dt><dd id="overhead"></dd></div>
+            </dl>
+            <a href="#assumptions">Edit assumptions <span aria-hidden="true">&#8595;</span></a>
+          </div>
+        </div>
+        <details class="method">
+          <summary>How the model works</summary>
+          <p><strong>Sales.</strong> Multiply monthly active players by payer share and price. Deduct the fee percentage from gross sales. Enter percentages as numbers from 0 to 100.</p>
+          <p><strong>Balance.</strong> For each tier, multiply its players by average generations and cost per generation. Subtract both AI costs, all per-player costs and fixed costs from sales after fees.</p>
+          <p><strong>Break-even share.</strong> Start with the cost per player if everyone played free: free generations × generation cost + other per-player cost + fixed costs divided by active players. Divide this by what converting one player adds: price after fees minus the cost of extra generations per payer.</p>
+          <p>A positive shortfall can’t be covered if conversion adds nothing or the required share exceeds 100%. The model uses fractional shares, rounds only for display and rounds the minimum whole payer count up.</p>
+        </details>
       </div>
     </section>
     <section class="partner chapter spread split" id="partner">
@@ -290,8 +534,9 @@
     const again = document.getElementById("again");
     const opening = [...passage.childNodes];
     const endings = {
-      lamp: "The beam catches a hundred birds carrying letters out to sea. Your handwriting on every one. Now you know why no one ever wrote back.",
-      boat: "You wade after the boat. It lifts into the air, joining a fleet of folded letters. On the smallest sail, a child has written a single word: “Thanks.”"
+      row: "Each stroke takes a year off your age. By the time she lifts you over the rail, you fit in the crook of her arm again.",
+      chain: "The chain holds. A hundred ships turn their lanterns on the lighthouse. Your mother flashes the old signal: let me in.",
+      stamp: "The tide rolls uphill, delivering a ship to each drowned sailor’s doorstep."
     };
 
     function turnPage(path) {
@@ -307,6 +552,91 @@
       button.addEventListener("click", () => turnPage(button.dataset.path));
     });
     document.getElementById("restart").addEventListener("click", () => turnPage(""));
+  </script>
+  <script>
+    const byId = id => document.getElementById(id);
+    const fields = [...document.querySelectorAll("#assumptions input")];
+    const money = new Intl.NumberFormat("en-US", {
+      style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2
+    });
+    const percent = new Intl.NumberFormat("en-US", {
+      style: "percent", minimumFractionDigits: 4, maximumFractionDigits: 4
+    });
+
+    function calculate({ players, share, price, fee, free, paid, cost, variable, fixed }) {
+      const payers = players * (share / 100);
+      const gross = payers * price;
+      const fees = gross * (fee / 100);
+      const net = gross - fees;
+      const freeCost = (players - payers) * free * cost;
+      const paidCost = payers * paid * cost;
+      const other = players * variable;
+      const lines = { gross, fees, net, freeCost, paidCost, other, overhead: fixed };
+
+      // Input steps make each unit cost exact in microdollars. Keep the ceiling
+      // exact even when the last payer brings the balance to precisely zero.
+      const micros = dollars => BigInt(Math.round(dollars * 1e6));
+      const shortfall = BigInt(players) * micros(free * cost + variable) + micros(fixed);
+      const gain = micros(price * (1 - fee / 100) - (paid - free) * cost);
+      const needed = shortfall === 0n ? 0n : gain > 0n ? (shortfall + gain - 1n) / gain : null;
+      const fraction = gain > 0n ? Number(shortfall) / (players * Number(gain)) : 0;
+      const payerUnits = BigInt(players) * BigInt(Math.round(share * 1e4));
+      const balance = Number(payerUnits * gain - shortfall * 1000000n) / 1e12;
+      return { lines, balance, needed, fraction };
+    }
+
+    function renderScenario() {
+      const invalid = fields.find(field => !field.validity.valid);
+      const result = byId("result");
+      byId("bill").hidden = Boolean(invalid);
+      byId("problem").textContent = invalid
+        ? `${invalid.labels[0].textContent.trim()}: ${invalid.validationMessage}` : "";
+      if (invalid) {
+        result.textContent = "Check inputs";
+        result.dataset.sign = "negative";
+        byId("threshold").textContent = byId("problem").textContent;
+        return;
+      }
+
+      const inputs = Object.fromEntries(fields.map(field => [field.id, field.valueAsNumber]));
+      const { lines, balance, needed, fraction } = calculate(inputs);
+      for (const [id, amount] of Object.entries(lines)) {
+        const deduction = id !== "gross" && id !== "net";
+        byId(id).textContent = money.format(deduction && amount ? -amount : amount);
+      }
+      result.textContent = balance !== 0 && Math.abs(balance) < .01
+        ? (balance < 0 ? "Loss under $0.01" : "Surplus under $0.01")
+        : (balance > 0 ? "+" : "") + money.format(balance);
+      result.dataset.sign = balance < 0 ? "negative" : "positive";
+      const threshold = byId("threshold");
+      if (needed === null) {
+        threshold.textContent = "Break-even is out of reach. Converting a player adds no positive contribution.";
+      } else if (needed > inputs.players) {
+        threshold.textContent = "Break-even is out of reach even if every player pays.";
+      } else {
+        const share = fraction > 0 && fraction < .000001 ? "under 0.0001%" : percent.format(fraction);
+        threshold.textContent = `Break-even: ${share} or ${needed.toLocaleString("en-US")} ${needed === 1n ? "payer" : "payers"}.`;
+      }
+    }
+
+    function loadScenario(preset) {
+      if (preset) {
+        fields.forEach(field => { field.value = field.defaultValue; });
+        if (preset === "downside") {
+          byId("share").value = 2;
+          byId("cost").value = 0.006;
+        }
+      }
+      byId("custom").hidden = Boolean(preset);
+      byId("baseline").setAttribute("aria-pressed", preset === "baseline");
+      byId("downside").setAttribute("aria-pressed", preset === "downside");
+      renderScenario();
+    }
+
+    byId("assumptions").addEventListener("input", () => loadScenario(null));
+    byId("baseline").addEventListener("click", () => loadScenario("baseline"));
+    byId("downside").addEventListener("click", () => loadScenario("downside"));
+    loadScenario("baseline");
   </script>
 </body>
 </html>
