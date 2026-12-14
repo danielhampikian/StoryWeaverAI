@@ -2,7 +2,7 @@
 const express = require('express');
 const { getProvider } = require('./providers');
 const { errorDetail } = require('./providers/openaiCompatible');
-const { createCharacterProfiles } = require('./characters');
+const { createCharacterProfiles, summonCharacters, VARIETIES } = require('./characters');
 const {
   DEFAULT_SYSTEM_PROMPT,
   FORMAT_INSTRUCTIONS,
@@ -12,8 +12,11 @@ const {
   buildNarratorPrompt,
   cleanNarratorReply,
   parseTurn,
+  onlyNewcomers,
+  narratorPersonaFor,
   NARRATOR_NAME,
-  NARRATOR_PERSONA
+  NARRATOR_PERSONA,
+  VESPER_GUISES
 } = require('./prompts');
 
 const router = express.Router();
@@ -109,10 +112,18 @@ const readMusic = (music) => {
   return mood ? { mood } : null;
 };
 
-const readCharacters = (characters) => (Array.isArray(characters) ? characters : [])
-  .slice(0, 10)
-  .filter(c => c && typeof c.name === 'string')
-  .map(c => ({ name: String(c.name).slice(0, 60), type: String(c.type || '').slice(0, 30), trait: String(c.trait || '').slice(0, 30) }));
+const readCharacters = (characters, max = 10) => (Array.isArray(characters) ? characters : [])
+  .slice(0, max)
+  .filter(c => c && typeof c.name === 'string' && c.name.trim())
+  .map(c => ({ name: String(c.name).trim().slice(0, 60), type: String(c.type || '').slice(0, 30), trait: String(c.trait || '').slice(0, 30) }));
+
+// Pending roster changes from the reader: { arriving: [character], departing: [character] }.
+// They apply to the passage being written now; the client promotes or removes them once it arrives.
+const readCast = (cast) => {
+  if (cast === undefined || cast === null) return { arriving: [], departing: [] };
+  if (typeof cast !== 'object' || Array.isArray(cast)) throw new InputError('cast must be { arriving, departing }.');
+  return { arriving: readCharacters(cast.arriving, 6), departing: readCharacters(cast.departing, 10) };
+};
 
 const trimHistory = (history) => (history.length <= MAX_HISTORY_MESSAGES
   ? history
@@ -174,7 +185,7 @@ const runTurn = async (req, res, buildTurn) => {
     return res.status(500).json({ error: 'Could not build the story prompt.' });
   }
 
-  const { settings, history, userContent, context, extra } = turnInput;
+  const { settings, history, userContent, context, extra, known = [] } = turnInput;
   const messages = [
     { role: 'system', content: settings.systemPrompt },
     ...trimHistory(history),
@@ -189,9 +200,12 @@ const runTurn = async (req, res, buildTurn) => {
       model: settings.model,
       context
     });
+    const turn = parseTurn(result.text);
     res.json({
       ...extra,
-      turn: parseTurn(result.text),
+      turn: { text: turn.text, choices: turn.choices },
+      // Characters the storyteller introduced on its own; the client draws an avatar for each
+      newCharacters: onlyNewcomers(turn.newCharacters, known),
       exchange: [
         { role: 'user', content: userContent },
         { role: 'assistant', content: result.text }
@@ -218,7 +232,8 @@ router.get('/config', (req, res) => {
     defaultSystemPrompt: DEFAULT_SYSTEM_PROMPT,
     formatInstructions: FORMAT_INSTRUCTIONS,
     maxHistoryMessages: MAX_HISTORY_MESSAGES,
-    narrator: { name: NARRATOR_NAME, persona: NARRATOR_PERSONA }
+    narrator: { name: NARRATOR_NAME, persona: NARRATOR_PERSONA, guises: VESPER_GUISES },
+    varieties: VARIETIES
   });
 });
 
@@ -234,11 +249,13 @@ router.post('/story/start', (req, res) => runTurn(req, res, (body) => {
     history: [],
     userContent: buildStartPrompt(setup, characters, { threads, music }),
     context: { kind: 'start', setup, characters, threads, music },
-    extra: { characters, threads }
+    extra: { characters, threads },
+    known: characters
   };
 }));
 
-// Continue a story: { setup, characters, history: [{ role, content }], action, settings }
+// Continue a story: { setup, characters, history: [{ role, content }], action, settings, threads?, music?,
+// cast?: { arriving, departing } }
 router.post('/story/continue', (req, res) => runTurn(req, res, (body) => {
   const setup = readSetup(body.setup);
   const settings = readSettings(body.settings, setup.creativityLevel);
@@ -248,14 +265,33 @@ router.post('/story/continue', (req, res) => runTurn(req, res, (body) => {
   }
   const threads = readThreads(body.threads);
   const music = readMusic(body.music);
+  const characters = readCharacters(body.characters);
+  const { arriving, departing } = readCast(body.cast);
+  // The cast note needs the characters who stay, so departing ones are taken out of the current cast
+  const staying = characters.filter(c => !departing.some(d => d.name === c.name));
+  const cast = { cast: staying, arriving, departing };
   return {
     settings,
     history: readHistory(body.history),
-    userContent: buildContinuePrompt(action, { threads, music }),
-    context: { kind: 'continue', setup, characters: readCharacters(body.characters), action, threads, music },
-    extra: { threads }
+    userContent: buildContinuePrompt(action, { threads, music, cast }),
+    context: { kind: 'continue', setup, characters: staying, action, threads, music, arriving, departing },
+    extra: { threads, cast: { arriving, departing } },
+    known: [...characters, ...arriving, ...departing]
   };
 }));
+
+// Summon newcomers for the roster: { count?: 1-3, variety?: 'any' | 'different' | a type, existing?: [character] }
+// -> { characters }. Local and free: names come from characters.js, no AI request is spent.
+router.post('/cast/summon', (req, res) => {
+  const body = req.body || {};
+  const count = toBoundedInt(body.count ?? 1, 1, 3);
+  const variety = body.variety === undefined ? 'any' : body.variety;
+  if (count === null) return res.status(400).json({ error: 'count must be a number from 1 to 3.' });
+  if (!VARIETIES.includes(variety)) {
+    return res.status(400).json({ error: `variety must be one of: ${VARIETIES.join(', ')}.` });
+  }
+  res.json({ characters: summonCharacters({ count, variety, existing: readCharacters(body.existing, 40) }) });
+});
 
 // Vesper, the narrator companion: { message, question?, premise?, recent?, characters?, settings? }
 // -> { reply, provider, model }. The client only calls this when the reader opts in, because every
@@ -290,7 +326,7 @@ router.post('/narrator', async (req, res) => {
   try {
     const result = await provider.complete({
       messages: [
-        { role: 'system', content: NARRATOR_PERSONA },
+        { role: 'system', content: narratorPersonaFor(body.guise) },
         { role: 'user', content: prompt }
       ],
       temperature: 0.9,

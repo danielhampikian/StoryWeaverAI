@@ -1,6 +1,8 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
+// Rate limits are tested on their own in cast.test.js; here they'd trip over the many story calls
+process.env.RATE_LIMIT_PER_MINUTE = '0';
 const app = require('../server');
 const { parseTurn, DEFAULT_SYSTEM_PROMPT, NARRATOR_PERSONA, cleanNarratorReply } = require('../prompts');
 const { resetModelCooldowns } = require('../providers/openaiCompatible');
@@ -230,17 +232,17 @@ test('rejects invalid story requests', async () => {
 test('parseTurn separates the passage from suggested choices', () => {
   assert.deepStrictEqual(
     parseTurn('<think>plan</think>Night fell.\n\nCHOICES:\n1. Hide\n2. Run\n3. Fight'),
-    { text: 'Night fell.', choices: ['Hide', 'Run', 'Fight'] }
+    { text: 'Night fell.', choices: ['Hide', 'Run', 'Fight'], newCharacters: [] }
   );
   assert.deepStrictEqual(
     parseTurn('Night fell.\n\n---\n\n### What do you do?\n- *Hide*\n- Run'),
-    { text: 'Night fell.', choices: ['Hide', 'Run'] }
+    { text: 'Night fell.', choices: ['Hide', 'Run'], newCharacters: [] }
   );
   assert.deepStrictEqual(
     parseTurn('Night fell.\n\n1. Hide\n2. Run'),
-    { text: 'Night fell.', choices: ['Hide', 'Run'] }
+    { text: 'Night fell.', choices: ['Hide', 'Run'], newCharacters: [] }
   );
-  assert.deepStrictEqual(parseTurn('Just a passage.'), { text: 'Just a passage.', choices: [] });
+  assert.deepStrictEqual(parseTurn('Just a passage.'), { text: 'Just a passage.', choices: [], newCharacters: [] });
 });
 
 test('weaves the reader\'s threads and loop mood into the next story request', async () => {
@@ -319,7 +321,9 @@ test('Vesper works for free in mock mode and needs a message', async () => {
 test('config exposes the narrator persona for the prompt settings panel', async () => {
   const response = await fetch(`http://localhost:${server.address().port}/api/config`);
   const config = await response.json();
-  assert.deepStrictEqual(config.narrator, { name: 'Vesper', persona: NARRATOR_PERSONA });
+  assert.strictEqual(config.narrator.name, 'Vesper');
+  assert.strictEqual(config.narrator.persona, NARRATOR_PERSONA);
+  assert.deepStrictEqual(Object.keys(config.narrator.guises).sort(), ['fox', 'lantern', 'moth', 'owl']);
 });
 
 test('unknown API routes return JSON 404s', async () => {
