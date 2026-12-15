@@ -38,7 +38,7 @@ beforeEach(() => {
 const startStory = async () => {
   axios.post.mockResolvedValueOnce(turnResponse('The tide went out and did not return.', ['Follow the tide', 'Wait on the shore']));
   render(<App />);
-  await screen.findByText(/Storyteller:/);
+  await screen.findByText(/no AI key needed/);
   fireEvent.change(screen.getByLabelText(/Where does it begin/), { target: { value: 'An empty sea' } });
   fireEvent.click(screen.getByRole('button', { name: 'Cross the threshold' }));
   await screen.findByText('The tide went out and did not return.');
@@ -72,7 +72,7 @@ test('continues with a suggested choice and an edited system prompt', async () =
 
 test('credits each passage in plain words and tucks skipped busy models into a disclosure', async () => {
   await startStory();
-  expect(screen.getByText('Written by the free mock storyteller')).toBeInTheDocument();
+  expect(screen.getByText('Written live by the free built-in storyteller')).toBeInTheDocument();
   const reply = turnResponse('Lanterns rose from the seabed.', ['Swim down'], 'Follow the tide');
   Object.assign(reply.data, {
     provider: 'openrouter',
@@ -119,7 +119,7 @@ test('answers given to Vesper while crossing are woven into the next scene', asy
   let finishStart;
   axios.post.mockReturnValueOnce(new Promise((resolve) => { finishStart = resolve; }));
   render(<App />);
-  await screen.findByText(/Storyteller:/);
+  await screen.findByText(/no AI key needed/);
   fireEvent.change(screen.getByLabelText(/Where does it begin/), { target: { value: 'An empty sea' } });
   fireEvent.click(screen.getByRole('button', { name: 'Cross the threshold' }));
 
@@ -154,7 +154,7 @@ test('a queued thread can be removed before it is sent', async () => {
   let finishStart;
   axios.post.mockReturnValueOnce(new Promise((resolve) => { finishStart = resolve; }));
   render(<App />);
-  await screen.findByText(/Storyteller:/);
+  await screen.findByText(/no AI key needed/);
   fireEvent.click(screen.getByRole('button', { name: 'Cross the threshold' }));
   fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'the smell of oranges' } });
   fireEvent.click(screen.getByRole('button', { name: 'Weave it in' }));
@@ -188,7 +188,7 @@ test('the roster shows newcomers, and written-out or summoned companions ride al
   first.data.newCharacters = [{ name: 'The Ferryman', type: 'spirit', trait: 'stern' }];
   axios.post.mockResolvedValueOnce(first);
   render(<App />);
-  await screen.findByText(/Storyteller:/);
+  await screen.findByText(/no AI key needed/);
   fireEvent.click(screen.getByRole('button', { name: 'Cross the threshold' }));
   await screen.findByText('The tide went out and did not return.');
 

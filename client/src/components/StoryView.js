@@ -5,6 +5,7 @@ import DreamField from '../dream/DreamField';
 import { useDream, usePlaySurface } from '../dream/DreamContext';
 import Companion from '../companion/Companion';
 import Roster from '../cast/Roster';
+import { BookmarkCard, InstallCard, FeedbackLink } from '../keep/KeepCards';
 
 // Minimal inline formatting for model output: **bold** and *italic* / _italic_
 const renderInline = (text) => text
@@ -26,8 +27,14 @@ const shortModel = (id = '') => id.split('/').pop().replace(/:free$/, '');
 // A quiet, human credit line under each passage: who wrote it and how warm the dial was.
 // The exact model id stays in the tooltip and in Prompt settings for prompt tinkerers.
 const describeTurn = (entry) => {
+  if (entry.provider === 'authored') {
+    return 'Hand-written \u00b7 appears instantly';
+  }
+  if (entry.provider === 'local') {
+    return 'Written live by the built-in storyteller (free, on this device)';
+  }
   if (entry.provider === 'mock') {
-    return 'Written by the free mock storyteller';
+    return 'Written live by the free built-in storyteller';
   }
   const parts = [`Written by ${shortModel(entry.model) || 'the storyteller'}${/:free$/.test(entry.model || '') ? ' (free)' : ''}`];
   if (entry.provider) parts.push(`via ${entry.provider}`);
@@ -55,7 +62,7 @@ const TurnMeta = ({ entry }) => {
 function StoryView({
   story, isLoading, error, pendingAction, onContinue, onRetry, onDismissError,
   onNewStory, onToggleSettings, settingsOpen, storyText, reducedMotion,
-  threads = [], onRemoveThread, companionProps = {}, castOnStage, rosterProps
+  threads = [], onRemoveThread, companionProps = {}, castOnStage, rosterProps, onRewind, offline = false, keep
 }) {
   const people = castOnStage || story.characters;
   const resting = Boolean(companionProps.vesper?.resting);
@@ -154,9 +161,20 @@ function StoryView({
           {story.entries.map((entry, i) => {
             if (entry.kind === 'action') {
               return (
-                <li key={i} className="move">
-                  <span className="move__label">You chose</span>
+                <li key={i} className={`move${entry.authored ? ' move--authored' : ''}`}>
+                  <span className="move__label">{entry.authored ? 'You chose \u00b7 hand-written path' : 'You chose'}</span>
                   <span className="move__text">{entry.text}</span>
+                  {onRewind && !isLoading && (
+                    <button
+                      type="button"
+                      className="move__rewind"
+                      data-journey="rewind"
+                      onClick={() => onRewind(i)}
+                      aria-label={`Rewind to before \u201c${entry.text}\u201d and try another path`}
+                    >
+                      Rewind &middot; try another path
+                    </button>
+                  )}
                 </li>
               );
             }
@@ -221,6 +239,12 @@ function StoryView({
 
         <section className="next" aria-labelledby="next-title">
           <h2 id="next-title" className="next__title">What happens next is yours.</h2>
+          {offline && (
+            <p className="next__hint" role="status">The story server is out of reach, so the built-in storyteller is writing (free, on this device).</p>
+          )}
+          {!isLoading && story.opening?.step === 0 && lastEntry?.authored && (
+            <p className="next__hint">Pick a door: your first choice is answered instantly. After that, the storyteller writes live.</p>
+          )}
           {threads.length > 0 && (
             <div className="threads">
               <p className="threads__label">Vesper will weave these into the next scene:</p>
@@ -267,6 +291,13 @@ function StoryView({
               <button type="submit" className="step-button" disabled={isLoading || !action.trim()}>Step forward</button>
             </div>
           </form>
+          {keep && !isLoading && (
+            <div className="keep">
+              <BookmarkCard state={keep.state} onKeep={keep.onKeep} onDecline={keep.onDecline} onErase={keep.onErase} />
+              <InstallCard hint={keep.installHint} />
+              {keep.showFeedback && <FeedbackLink />}
+            </div>
+          )}
         </section>
       </main>
     </div>

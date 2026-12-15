@@ -182,6 +182,18 @@ const castParagraph = ({ arriving = [], departing = [] }, random) => [
   ...arriving.map(c => pick(ENTRANCES, random)(c))
 ].join(' ');
 
+// The cast member a move names ("Ask Ilse...", "Juniper the raven tries..."), longest name first
+// so "Pip the fox" wins over a shorter name inside it. Matches the first word of a name too ("Unit K-7").
+const namedIn = (action, cast) => {
+  const text = String(action || '').toLowerCase();
+  const names = cast
+    .map(c => ({ c, full: c.name.toLowerCase(), first: c.name.toLowerCase().split(/\s+/)[0] }))
+    .sort((a, b) => b.full.length - a.full.length);
+  const hit = names.find(n => text.includes(n.full)) ||
+    names.find(n => n.first.length > 2 && new RegExp(`\\b${n.first.replace(/[^\w]/g, '\\$&')}\\b`).test(text));
+  return hit ? hit.c : null;
+};
+
 const formatNewCharacters = (newcomers) => (newcomers.length
   ? `NEW CHARACTERS:\n${newcomers.map(c => `- ${c.name} | ${c.type} | ${c.trait}`).join('\n')}`
   : '');
@@ -200,12 +212,21 @@ const buildMockTurn = ({ kind, setup = {}, characters = [], action, threads, mus
     const premise = (setup.premise || '').trim().replace(/[.!?]+$/, '');
     const opening = `In ${pick(SETTINGS[creativity], random)}, ${pick(PROBLEMS[creativity], random)}.` +
       (premise ? ` Nobody knew it yet, but this was the start of a tale best summed up as: ${premise}.` : '');
+    // Two characters with the same trait would otherwise get the very same sentence
+    const seenTraits = new Set();
     const introductions = cast
-      .map(c => `${c.name}, ${withArticle(c.trait)} ${c.type}, ${TRAIT_ACTIONS[c.trait] || 'watched carefully'}.`)
+      .map((c) => {
+        const repeat = seenTraits.has(c.trait);
+        seenTraits.add(c.trait);
+        const deed = repeat ? `was every bit as ${c.trait}, in a completely different way` : (TRAIT_ACTIONS[c.trait] || 'watched carefully');
+        return `${c.name}, ${withArticle(c.trait)} ${c.type}, ${deed}.`;
+      })
       .join(' ');
     paragraphs = [opening, introductions, `${pick(MOOD_BEATS[emotion], random)} ${pick(HOOKS, random)}`];
   } else {
-    const actor = pick(cast, random);
+    // The reader's move happens to whoever it names; play-testing caught the mock handing
+    // "Bramblequeen investigates" to a different character, which breaks the sense of consequence.
+    const actor = namedIn(action, cast) || pick(cast, random);
     const cleanAction = String(action || '').trim().replace(/[.!?]+$/, '');
     paragraphs = [
       `"${cleanAction}." That was the plan, and ${actor.name} saw it through without a second thought.`,

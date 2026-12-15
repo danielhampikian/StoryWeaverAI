@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/literata": "^5.3.1",
     "@testing-library/jest-dom": "^5.17.0",
     "@testing-library/react": "^13.4.0",
     "@testing-library/user-event": "^13.5.0",
@@ -13,9 +15,13 @@
     "web-vitals": "^2.1.4"
   },
   "scripts": {
+    "prestart": "node scripts/sync-engine.js",
     "start": "react-scripts start",
     "delayed-start": "sleep 5 && npm start",
+    "prebuild": "node scripts/sync-engine.js",
     "build": "react-scripts build",
+    "build:static": "node scripts/sync-engine.js && node scripts/build-static.js",
+    "pretest": "node scripts/sync-engine.js",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },

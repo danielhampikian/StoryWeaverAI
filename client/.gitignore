@@ -21,3 +21,9 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# generated: engine modules copied from node-server by scripts/sync-engine.js
+/src/engine/shared
+
+# static (no-server) edition
+/build-static

@@ -8,7 +8,7 @@
 // Vesper's voice via /api/narrator instead (one request from the free quota), with the local
 // reply as the fallback.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import axios from 'axios';
+import api from '../api';
 import {
   GREETINGS, WAITING_GREETINGS, READY_LINES, MUSINGS, pickQuestion, replyTo, isQuestionForVesper, pick
 } from './vesper';
@@ -79,7 +79,7 @@ function Companion({
       line.id === pendingId ? { ...line, text, pending: false, ...extra } : line
     )));
     try {
-      const { data } = await axios.post('/api/narrator', {
+      const { data } = await api.post('/api/narrator', {
         message,
         question: askedQuestion,
         premise,
