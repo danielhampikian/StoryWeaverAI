@@ -62,3 +62,16 @@ test('the engine sync turns the server modules into browser modules', () => {
   expect(out).not.toMatch(/require\(|module\.exports/);
   expect(() => toEsm("const fs = require('fs');\nmodule.exports = {};", 'x.js')).toThrow(/could not convert/);
 });
+
+test('a story that carries motifs keeps returning to them', async () => {
+  const local = engine();
+  const characters = [{ name: 'Ilse', type: 'human', trait: 'brave' }];
+  const { data } = await local.post('/api/story/continue', {
+    setup: { premise: 'The lamplighter', motifs: ['the ringing bell'] },
+    characters,
+    history: [{ role: 'user', content: 'Begin.' }, { role: 'assistant', content: 'Fog.' }],
+    action: 'Ilse waits'
+  });
+  expect(data.turn.choices[0]).toMatch(/the ringing bell/);
+  expect(data.turn.text).toMatch(/the ringing bell/);
+});

@@ -15,7 +15,7 @@ import {
   castFromSetup, castForRequest, applyTurn, summon, dismiss, keep, recall, respin, onStage
 } from './cast/cast';
 import { DEFAULT_STYLE, AVATAR_STYLES, moodFromSetup } from './cast/avatar';
-import { nextOpening, markOpening, storyFromOpening, authoredStep } from './opening/openings';
+import { nextOpening, markOpening, storyFromOpening, authoredStep, findOpening } from './opening/openings';
 import { loadBookmark, saveBookmark, eraseBookmark } from './keep/bookmark';
 import { useInstallHint } from './keep/install';
 import './components/StoryStyles.css';
@@ -90,8 +90,12 @@ export const rewindStory = (story, index) => {
     entries: story.entries.slice(0, index),
     history: story.history.slice(0, 2 + 2 * movesBefore)
   };
-  // Back at a hand-written dilemma, the authored consequences are available again
-  if (story.opening && movesBefore === 0) rewound.opening = { ...story.opening, step: 0 };
+  // Back at a hand-written dilemma, the authored consequences (and the opening's own motifs) are available again
+  if (story.opening && movesBefore === 0) {
+    rewound.opening = { ...story.opening, step: 0 };
+    const opening = findOpening(story.opening.id);
+    if (opening) rewound.setup = { ...story.setup, motifs: opening.motifs };
+  }
   return rewound;
 };
 

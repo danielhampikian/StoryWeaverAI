@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import App, { rewindStory } from './App';
-import { OPENINGS } from './opening/openings';
+import { OPENINGS, storyFromOpening, authoredStep } from './opening/openings';
 import { BOOKMARK_KEY } from './keep/bookmark';
 
 jest.mock('axios', () => ({ get: jest.fn(), post: jest.fn() }));
@@ -149,4 +149,10 @@ test('a broken bookmark is explained at the door and can be cleared', async () =
   fireEvent.click(screen.getByRole('button', { name: 'Erase it' }));
   expect(window.localStorage.getItem(BOOKMARK_KEY)).toBeNull();
   expect(screen.queryByText(/could not be read/i)).not.toBeInTheDocument();
+});
+
+test('rewinding to the dilemma restores the opening motifs; the free storyteller echoes them', async () => {
+  const opening = OPENINGS[0];
+  const story = authoredStep(storyFromOpening(opening), opening.choices[0]);
+  expect(rewindStory(story, 1).setup.motifs).toEqual(opening.motifs);
 });

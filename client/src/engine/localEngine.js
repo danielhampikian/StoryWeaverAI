@@ -27,7 +27,8 @@ const readSetup = (setup = {}) => ({
   premise: text(setup.premise),
   numCharacters: clamp(setup.numCharacters, 1, 10, 2),
   creativityLevel: clamp(setup.creativityLevel, 1, 10, 6),
-  emotionalVariance: clamp(setup.emotionalVariance, 1, 10, 5)
+  emotionalVariance: clamp(setup.emotionalVariance, 1, 10, 5),
+  motifs: (Array.isArray(setup.motifs) ? setup.motifs : []).map(m => text(m, 60)).filter(Boolean).slice(0, 6)
 });
 const readCharacters = (list, max = 10) => (Array.isArray(list) ? list : [])
   .slice(0, max)

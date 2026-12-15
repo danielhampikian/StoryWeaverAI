@@ -9,7 +9,32 @@
 //
 // Usage (from client/): npm run build:static   -> client/build-static/
 const { spawnSync } = require('child_process');
+const fs = require('fs');
 const path = require('path');
+
+const client = path.join(__dirname, '..');
+const out = path.join(client, 'build-static');
+
+// The fonts are self-hosted, so their SIL Open Font License must travel with the files
+// that ship them. Copied from the lockfile-pinned packages, never rewritten.
+const FONT_LICENSES = [
+  ['@fontsource-variable/bricolage-grotesque', 'LICENSE-bricolage-grotesque.txt'],
+  ['@fontsource-variable/literata', 'LICENSE-literata.txt']
+];
+
+const writeNotices = () => {
+  const dir = path.join(out, 'licenses');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [pkg, name] of FONT_LICENSES) {
+    fs.copyFileSync(path.join(client, 'node_modules', pkg, 'LICENSE'), path.join(dir, name));
+  }
+  fs.writeFileSync(path.join(out, 'CREDITS.txt'), [
+    'StoryWeaver: a free interactive story game by an individual developer (github.com/danielhampikian), made with AI assistance.',
+    'Source: https://github.com/danielhampikian/StoryWeaverAI',
+    'Fonts: Bricolage Grotesque and Literata, SIL Open Font License 1.1 (see licenses/).',
+    ''
+  ].join('\n'));
+};
 
 const env = {
   ...process.env,
@@ -19,10 +44,7 @@ const env = {
   GENERATE_SOURCEMAP: 'false'
 };
 
-const bin = path.join(__dirname, '..', 'node_modules', 'react-scripts', 'bin', 'react-scripts.js');
-const result = spawnSync(process.execPath, [bin, 'build'], {
-  cwd: path.join(__dirname, '..'),
-  env,
-  stdio: 'inherit'
-});
+const bin = path.join(client, 'node_modules', 'react-scripts', 'bin', 'react-scripts.js');
+const result = spawnSync(process.execPath, [bin, 'build'], { cwd: client, env, stdio: 'inherit' });
+if (result.status === 0) writeNotices();
 process.exit(result.status === null ? 1 : result.status);

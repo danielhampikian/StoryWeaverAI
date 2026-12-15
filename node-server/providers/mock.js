@@ -92,6 +92,19 @@ const TWISTS = [
   ['Reality hiccupped: for three heartbeats everyone spoke only in birdsong.', 'The sky folded in half like paper and a staircase unrolled down to meet them.']
 ];
 
+// Motifs are noun phrases from an authored opening ("the ringing bell"); each line keeps them mid-sentence.
+const MOTIF_ECHOES = [
+  m => `And all the while, ${m} was still there, unfinished, waiting to be dealt with.`,
+  m => `Nobody had forgotten ${m}. If anything, it seemed to lean closer, listening.`,
+  m => `Out of the corner of an eye, they saw that ${m} had changed while no one was looking.`
+];
+
+const MOTIF_CHOICES = [
+  m => `Go back to ${m}`,
+  m => `Find out what ${m} really means`,
+  m => `Deal with ${m}, once and for all`
+];
+
 const MOOD_BEATS = [
   ['They traded a calm look and carried on.', 'Nobody panicked; there was even time for a small joke.'],
   ['Hope flickered, then doubt, and for a moment they argued about what it meant.', 'Their hearts were pounding now, though nobody wanted to admit it.'],
@@ -207,6 +220,7 @@ const buildMockTurn = ({ kind, setup = {}, characters = [], action, threads, mus
   const creativity = tier(setup.creativityLevel || 5);
   const emotion = tier(setup.emotionalVariance || 5);
   let paragraphs;
+  let motifChoice = null;
 
   if (kind === 'start') {
     const premise = (setup.premise || '').trim().replace(/[.!?]+$/, '');
@@ -233,6 +247,15 @@ const buildMockTurn = ({ kind, setup = {}, characters = [], action, threads, mus
       `${pick(TWISTS[creativity], random)} ${pick(MOOD_BEATS[emotion], random)}`,
       pick(HOOKS, random)
     ];
+    // Play-testing: after a hand-written opening, generic template turns forgot the harbour, the bell
+    // and the scarf entirely. Returning to one of the opening's motifs keeps the free storyteller in
+    // the same world and gives the reader an unfinished thing to choose about.
+    const motif = (setup.motifs || []).filter(m => !cleanAction.toLowerCase().includes(m.toLowerCase()));
+    if (motif.length) {
+      const m = pick(motif, random);
+      paragraphs.splice(2, 0, pick(MOTIF_ECHOES, random)(m));
+      motifChoice = pick(MOTIF_CHOICES, random)(m);
+    }
   }
 
   const woven = weaveThreads(cast, threads, music, random);
@@ -247,7 +270,9 @@ const buildMockTurn = ({ kind, setup = {}, characters = [], action, threads, mus
     paragraphs.splice(paragraphs.length - 1, 0, pick(ENTRANCES, random)(newcomers[0]));
   }
 
-  return [...paragraphs, formatNewCharacters(newcomers), formatChoices(pickDistinct(choicePool(cast), 3, random))]
+  return [...paragraphs, formatNewCharacters(newcomers), formatChoices(motifChoice
+    ? [motifChoice, ...pickDistinct(choicePool(cast), 2, random)]
+    : pickDistinct(choicePool(cast), 3, random))]
     .filter(Boolean)
     .join('\n\n');
 };

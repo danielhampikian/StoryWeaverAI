@@ -43,3 +43,16 @@ test('the first choice is answered instantly by hand, and anything else goes to 
   // After the dilemma, every move is live
   expect(authoredStep(next, opening.consequences[1].choices[0])).toBeNull();
 });
+
+test('each branch plants motifs, and a hand-written choice hands its own motifs to the live storyteller', () => {
+  for (const opening of OPENINGS) {
+    expect(opening.motifs.length).toBeGreaterThanOrEqual(2);
+    opening.consequences.forEach(c => expect(c.motifs.length).toBeGreaterThanOrEqual(2));
+  }
+  const [lamplighter] = OPENINGS;
+  const story = storyFromOpening(lamplighter);
+  expect(story.setup.motifs).toEqual(lamplighter.motifs);
+  const next = authoredStep(story, lamplighter.choices[1]);
+  expect(next.setup.motifs).toEqual(lamplighter.consequences[1].motifs);
+  expect(next.setup.premise).toBe(story.setup.premise);
+});
