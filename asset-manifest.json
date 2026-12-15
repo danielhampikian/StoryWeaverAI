@@ -1,0 +1,29 @@
+{
+  "files": {
+    "main.css": "./static/css/main.9d19447d.css",
+    "main.js": "./static/js/main.4c2288c7.js",
+    "static/js/27.725826cf.chunk.js": "./static/js/27.725826cf.chunk.js",
+    "static/media/bricolage-grotesque-latin-standard-normal.woff2": "./static/media/bricolage-grotesque-latin-standard-normal.e956cf557f2fb3fb7bed.woff2",
+    "static/media/literata-latin-opsz-italic.woff2": "./static/media/literata-latin-opsz-italic.97223a1e503ac87a812a.woff2",
+    "static/media/literata-latin-opsz-normal.woff2": "./static/media/literata-latin-opsz-normal.25f975af8f62498e411a.woff2",
+    "static/media/literata-latin-ext-opsz-italic.woff2": "./static/media/literata-latin-ext-opsz-italic.ac9754b745849359e7de.woff2",
+    "static/media/literata-latin-ext-opsz-normal.woff2": "./static/media/literata-latin-ext-opsz-normal.e5cce0210d99ea034512.woff2",
+    "static/media/literata-cyrillic-opsz-italic.woff2": "./static/media/literata-cyrillic-opsz-italic.d373cca070dbc8f7c7a1.woff2",
+    "static/media/literata-cyrillic-opsz-normal.woff2": "./static/media/literata-cyrillic-opsz-normal.a60fbb9ba18c9f0d6ba3.woff2",
+    "static/media/bricolage-grotesque-latin-ext-standard-normal.woff2": "./static/media/bricolage-grotesque-latin-ext-standard-normal.a84345800ca1888afc1e.woff2",
+    "static/media/literata-greek-opsz-italic.woff2": "./static/media/literata-greek-opsz-italic.cf59aecb82c60fdd2787.woff2",
+    "static/media/literata-greek-opsz-normal.woff2": "./static/media/literata-greek-opsz-normal.106584ea94bc440b26fd.woff2",
+    "static/media/literata-greek-ext-opsz-italic.woff2": "./static/media/literata-greek-ext-opsz-italic.4b0b58c4af2e6774f841.woff2",
+    "static/media/literata-greek-ext-opsz-normal.woff2": "./static/media/literata-greek-ext-opsz-normal.18f818c31b7816824b68.woff2",
+    "static/media/literata-vietnamese-opsz-normal.woff2": "./static/media/literata-vietnamese-opsz-normal.d34a6e1e186e3ed5071e.woff2",
+    "static/media/bricolage-grotesque-vietnamese-standard-normal.woff2": "./static/media/bricolage-grotesque-vietnamese-standard-normal.549c0a5860b6f6346c06.woff2",
+    "static/media/literata-vietnamese-opsz-italic.woff2": "./static/media/literata-vietnamese-opsz-italic.c621290f4c0a7cbb0401.woff2",
+    "static/media/literata-cyrillic-ext-opsz-normal.woff2": "./static/media/literata-cyrillic-ext-opsz-normal.61ea46ce47f1d560b5ac.woff2",
+    "static/media/literata-cyrillic-ext-opsz-italic.woff2": "./static/media/literata-cyrillic-ext-opsz-italic.23b6e04a85b3de0dbb4e.woff2",
+    "index.html": "./index.html"
+  },
+  "entrypoints": [
+    "static/css/main.9d19447d.css",
+    "static/js/main.4c2288c7.js"
+  ]
+}
