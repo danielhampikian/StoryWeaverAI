@@ -39,6 +39,16 @@ test('mock continuation returns to a motif the opening planted, and offers a cho
   assert.doesNotMatch(plain, /unfinished|lean closer|changed while no one/);
 });
 
+test('a story with motifs never offers to run out of its world', () => {
+  let seed = 7;
+  const lcg = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const setup = { motifs: ['the ringing bell', 'the great lamp'] };
+  for (let i = 0; i < 200; i++) {
+    const text = buildMockTurn({ kind: 'continue', characters: cast, action: 'Ilse waits', setup }, lcg);
+    assert.doesNotMatch(text.split('CHOICES:')[1], /nearest exit/);
+  }
+});
+
 test('the story route keeps at most six short motifs and hands them to the storyteller', async () => {
   const saved = { AI_PROVIDER: process.env.AI_PROVIDER, MOCK_DELAY_MS: process.env.MOCK_DELAY_MS, RATE_LIMIT_PER_MINUTE: process.env.RATE_LIMIT_PER_MINUTE };
   Object.assign(process.env, { AI_PROVIDER: 'mock', MOCK_DELAY_MS: '0', RATE_LIMIT_PER_MINUTE: '0' });

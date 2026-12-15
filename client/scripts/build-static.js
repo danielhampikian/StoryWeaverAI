@@ -23,6 +23,14 @@ const FONT_LICENSES = [
 ];
 
 const writeNotices = () => {
+  // The default description promises an AI co-author; this edition's storyteller is a local template.
+  const indexPath = path.join(out, 'index.html');
+  const html = fs.readFileSync(indexPath, 'utf8');
+  const described = html.replace(/(<meta name="description" content=")[^"]*(")/,
+    '$1StoryWeaver, free web edition: step through the door and write your own story one choice at a time. Runs in your browser with a built-in template storyteller; no account or AI service.$2');
+  if (described === html) throw new Error('index.html has no meta description to rewrite');
+  fs.writeFileSync(indexPath, described);
+
   const dir = path.join(out, 'licenses');
   fs.mkdirSync(dir, { recursive: true });
   for (const [pkg, name] of FONT_LICENSES) {

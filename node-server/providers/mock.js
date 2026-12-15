@@ -111,13 +111,15 @@ const MOOD_BEATS = [
   ['Someone screamed; someone else laughed far too loudly. Nothing would ever be the same.', 'Tears stung, tempers flared, and a promise was made that could not be taken back.']
 ];
 
-const choicePool = (cast) => {
+// With motifs the story has a world worth staying in, so the option to flee it is swapped for one
+// that leans into the scene (play-testing found it offered in a quarter of harbour turns).
+const choicePool = (cast, grounded = false) => {
   const a = cast[0]?.name || 'the hero';
   const b = (cast[1] || cast[0])?.name || 'a stranger';
   return [
     `${a} investigates the strange sound`,
     `Ask ${b} what they are really hiding`,
-    'Run for the nearest exit before it is too late',
+    grounded ? `${a} stands their ground and asks what this place wants` : 'Run for the nearest exit before it is too late',
     `${b} tries something reckless`,
     'Follow the trail deeper into the unknown',
     'Stop, listen, and wait to see what happens'
@@ -271,7 +273,7 @@ const buildMockTurn = ({ kind, setup = {}, characters = [], action, threads, mus
   }
 
   return [...paragraphs, formatNewCharacters(newcomers), formatChoices(motifChoice
-    ? [motifChoice, ...pickDistinct(choicePool(cast), 2, random)]
+    ? [motifChoice, ...pickDistinct(choicePool(cast, true), 2, random)]
     : pickDistinct(choicePool(cast), 3, random))]
     .filter(Boolean)
     .join('\n\n');
