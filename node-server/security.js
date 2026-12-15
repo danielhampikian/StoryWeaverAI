@@ -69,15 +69,15 @@ const inlineScriptHashes = (indexHtmlPath) => {
   }
 };
 
-// Security headers. The CSP allows only this origin plus Google Fonts (the two typefaces);
-// the story API is same-origin, and avatars are inline SVG, so nothing else is needed.
+// Security headers. The CSP allows only this origin: the two typefaces are self-hosted in the
+// build, the story API is same-origin, and avatars are inline SVG, so nothing else is needed.
 const securityHeaders = ({ indexHtmlPath } = {}) => helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", ...(indexHtmlPath ? inlineScriptHashes(indexHtmlPath) : [])],
-      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-      fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      fontSrc: ["'self'", 'data:'],
       imgSrc: ["'self'", 'data:', 'blob:'],
       connectSrc: ["'self'"],
       mediaSrc: ["'self'", 'blob:'],
