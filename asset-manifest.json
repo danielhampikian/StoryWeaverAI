@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "./static/css/main.9d19447d.css",
-    "main.js": "./static/js/main.a625289b.js",
+    "main.js": "./static/js/main.73e38f95.js",
     "static/js/27.725826cf.chunk.js": "./static/js/27.725826cf.chunk.js",
     "static/media/bricolage-grotesque-latin-standard-normal.woff2": "./static/media/bricolage-grotesque-latin-standard-normal.e956cf557f2fb3fb7bed.woff2",
     "static/media/literata-latin-opsz-italic.woff2": "./static/media/literata-latin-opsz-italic.97223a1e503ac87a812a.woff2",
@@ -24,6 +24,6 @@
   },
   "entrypoints": [
     "static/css/main.9d19447d.css",
-    "static/js/main.a625289b.js"
+    "static/js/main.73e38f95.js"
   ]
 }
