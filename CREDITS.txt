@@ -1,0 +1,18 @@
+StoryWeaver: a free interactive story game by an individual developer (github.com/danielhampikian), made with AI assistance.
+Source: https://github.com/danielhampikian/StoryWeaverAI
+Fonts: Bricolage Grotesque and Literata, SIL Open Font License 1.1 (see licenses/).
+
+Free web edition on GitHub Pages
+This edition does not call a remote AI model. The opening scenes are
+prewritten, and later turns come from a template storyteller that runs
+in your browser. Play needs no account, purchase, API key or install.
+
+The bookmark is optional and stays in this browser on this device.
+"Erase it" removes it, as does clearing site data. Avoid saving a
+private story on a shared device. No story text is sent to the
+developer. GitHub Pages serves these files, so ordinary hosting
+requests reach GitHub. Posting optional public feedback requires a
+GitHub account: https://github.com/danielhampikian/StoryWeaverAI/issues/6
+
+JavaScript runtime notices: static/js/*.LICENSE.txt and licenses/
+Source revision: 41eb083d8b572dac3c8ccbe504a819aac28b8895
