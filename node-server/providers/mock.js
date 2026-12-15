@@ -119,7 +119,7 @@ const choicePool = (cast, grounded = false) => {
   return [
     `${a} investigates the strange sound`,
     `Ask ${b} what they are really hiding`,
-    grounded ? `${a} stands their ground and asks what this place wants` : 'Run for the nearest exit before it is too late',
+    grounded ? `${a} holds firm and asks what this place wants` : 'Run for the nearest exit before it is too late',
     `${b} tries something reckless`,
     'Follow the trail deeper into the unknown',
     'Stop, listen, and wait to see what happens'
