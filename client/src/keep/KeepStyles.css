@@ -1,0 +1,250 @@
+/* The instant way in, the resume card, and the keep cards under the story.
+   Same world as the door: portal blue arches, a sodium-orange action, the grey wall behind. */
+
+/* ---------- At the door: a dilemma one tap away ---------- */
+
+.instant,
+.resume {
+  position: relative;
+  margin: 2rem 0 0;
+  max-width: 30rem;
+  padding: 1.6rem 1.5rem 1.35rem;
+  border-radius: 2.5rem 2.5rem 14px 14px;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(51, 65, 242, 0.9) 0%, rgba(51, 65, 242, 0) 75%),
+    var(--portal-deep);
+  color: var(--portal-ink);
+  box-shadow: 0 0 0 6px rgba(27, 40, 212, 0.12), 0 18px 50px rgba(11, 16, 102, 0.35);
+}
+
+.resume {
+  background: var(--portal-well);
+  border: 1px solid var(--glass-line, rgba(201, 204, 255, 0.28));
+}
+
+.instant + .threshold__teller,
+.resume + .threshold__teller {
+  margin-top: 1.25rem;
+}
+
+.instant__kicker,
+.resume__kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sodium);
+}
+
+.instant__title,
+.resume__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 3.2vw, 2rem);
+  font-weight: 800;
+  font-stretch: 80%;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.instant__hook,
+.resume__meta {
+  margin: 0.55rem 0 1.15rem;
+  font-family: var(--prose);
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--portal-soft);
+}
+
+.instant-button {
+  display: block;
+  width: 100%;
+  padding: 1.05rem 1.25rem 0.9rem;
+  border: 0;
+  border-radius: 50% 50% 10px 10px / 1.4rem 1.4rem 10px 10px;
+  background: var(--sodium);
+  color: var(--sodium-ink);
+  font-size: 1.2rem;
+  font-weight: 800;
+  font-stretch: 85%;
+  letter-spacing: 0.01em;
+  transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+
+.instant-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 34px rgba(255, 122, 26, 0.45);
+}
+
+.instant-button:focus-visible {
+  outline: 3px solid var(--portal-ink);
+  outline-offset: 3px;
+}
+
+.instant-button:disabled {
+  opacity: 0.7;
+}
+
+.instant__own {
+  display: inline-block;
+  margin-top: 0.85rem;
+  padding: 0.35rem 0;
+  color: var(--portal-ink);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.instant__own:hover {
+  color: var(--sodium);
+}
+
+.resume__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.resume__actions .instant-button {
+  width: auto;
+  flex: 1 1 14rem;
+}
+
+/* ---------- In the story ---------- */
+
+.move__rewind {
+  margin-left: auto;
+  padding: 0.3rem 0.1rem;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(77, 81, 128, 0.4);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.move__rewind:hover,
+.move__rewind:focus-visible {
+  color: var(--portal);
+  text-decoration-color: currentColor;
+}
+
+/* Hand-written moves wear a dotted outline: written by a person, not generated */
+.move--authored {
+  border-style: dotted;
+  border-width: 2px;
+}
+
+.next__hint {
+  margin: -0.5rem 0 1.25rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.keep {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.keep:empty {
+  display: none;
+}
+
+.keep-card {
+  padding: 1.1rem 1.25rem 1rem;
+  border: 1px solid rgba(27, 40, 212, 0.25);
+  border-radius: 1.5rem 1.5rem 12px 12px;
+  background: rgba(27, 40, 212, 0.06);
+}
+
+.keep-card__title {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+  font-stretch: 88%;
+  color: var(--portal-deep);
+}
+
+.keep-card__body {
+  margin: 0 0 0.85rem;
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+
+.keep-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.keep-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+.keep-status--warn {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--alert-line);
+  border-radius: 10px;
+  background: var(--alert-bg);
+  color: var(--alert-ink);
+}
+
+.keep-status__dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #1f8a4c;
+}
+
+.feedback-line {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.feedback-line a {
+  color: var(--portal);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.feedback-line__note {
+  color: var(--ink-soft);
+}
+
+@media (max-width: 640px) {
+  .instant,
+  .resume {
+    margin-top: 1.35rem;
+    padding: 1.3rem 1.15rem 1.1rem;
+    border-radius: 2rem 2rem 12px 12px;
+  }
+
+  .move__rewind {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .instant-button {
+    transition: none;
+  }
+
+  .instant-button:hover:not(:disabled) {
+    transform: none;
+  }
+}

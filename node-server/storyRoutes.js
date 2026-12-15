@@ -51,6 +51,11 @@ const readText = (value, label, max) => {
   return text;
 };
 
+const readMotifs = (motifs) => (Array.isArray(motifs) ? motifs : [])
+  .filter(m => typeof m === 'string' && m.trim())
+  .slice(0, 6)
+  .map(m => m.trim().slice(0, 60));
+
 const readSetup = (setup = {}) => {
   const creativityLevel = toBoundedInt(setup.creativityLevel, 1, 10);
   const numCharacters = toBoundedInt(setup.numCharacters, 1, 10);
@@ -58,7 +63,9 @@ const readSetup = (setup = {}) => {
   if (creativityLevel === null || numCharacters === null || emotionalVariance === null) {
     throw new InputError('creativityLevel, numCharacters and emotionalVariance must all be numbers between 1 and 10.');
   }
-  return { creativityLevel, numCharacters, emotionalVariance, premise: readText(setup.premise, 'Premise', MAX_TEXT) };
+  // motifs: the places and objects an authored opening planted, so the free storyteller can keep
+  // returning to them (real models already see them in the history)
+  return { creativityLevel, numCharacters, emotionalVariance, premise: readText(setup.premise, 'Premise', MAX_TEXT), motifs: readMotifs(setup.motifs) };
 };
 
 const readSettings = (settings = {}, creativityLevel) => {

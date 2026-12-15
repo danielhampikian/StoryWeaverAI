@@ -2,7 +2,7 @@
 // The whole journey: setup at the door -> the Between screen (Vesper + the Loom while the first
 // scene is written) -> the story sheet, with the dream field and the Loom alive throughout.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import axios from 'axios';
+import api from './api';
 import Threshold from './components/Threshold';
 import StoryView from './components/StoryView';
 import PromptSettings from './components/PromptSettings';
@@ -15,12 +15,16 @@ import {
   castFromSetup, castForRequest, applyTurn, summon, dismiss, keep, recall, respin, onStage
 } from './cast/cast';
 import { DEFAULT_STYLE, AVATAR_STYLES, moodFromSetup } from './cast/avatar';
+import { nextOpening, markOpening, storyFromOpening, authoredStep, findOpening } from './opening/openings';
+import { loadBookmark, saveBookmark, eraseBookmark } from './keep/bookmark';
+import { useInstallHint } from './keep/install';
 import './components/StoryStyles.css';
 import './components/DreamStyles.css';
 import './cast/CastStyles.css';
+import './keep/KeepStyles.css';
 
 const DEFAULT_SETUP = { premise: '', numCharacters: 2, creativityLevel: 6, emotionalVariance: 5 };
-const OFFLINE_MESSAGE = 'Could not reach the story server. Start it with "npm start" in node-server, then try again.';
+const OFFLINE_MESSAGE = 'Could not reach the storyteller. Check your connection and try again.';
 
 const errorMessage = (error) => error.response?.data?.error ||
   (error.response ? `The story server returned an error (${error.response.status}).` : OFFLINE_MESSAGE);
@@ -67,6 +71,43 @@ const store = (key, value) => {
     // private mode: preferences just do not persist
   }
 };
+const browserStorage = () => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
+
+// Rewinding to the move at entries[index] keeps everything before it. The history holds the opening
+// exchange plus one user/assistant pair per move, so the j-th move's pair starts at 2 + 2j.
+export const rewindStory = (story, index) => {
+  const entry = story.entries[index];
+  if (!entry || entry.kind !== 'action') return story;
+  const movesBefore = story.entries.slice(0, index).filter(e => e.kind === 'action').length;
+  const rewound = {
+    ...story,
+    entries: story.entries.slice(0, index),
+    history: story.history.slice(0, 2 + 2 * movesBefore)
+  };
+  // Back at a hand-written dilemma, the authored consequences (and the opening's own motifs) are available again
+  if (story.opening && movesBefore === 0) {
+    rewound.opening = { ...story.opening, step: 0 };
+    const opening = findOpening(story.opening.id);
+    if (opening) rewound.setup = { ...story.setup, motifs: opening.motifs };
+  }
+  return rewound;
+};
+
+// The reader has seen what their own choice did once a move has been answered
+const answeredMoves = (story) => {
+  if (!story) return 0;
+  let count = 0;
+  story.entries.forEach((e, i) => {
+    if (e.kind === 'action' && story.entries[i + 1]?.kind === 'passage') count += 1;
+  });
+  return count;
+};
 
 function App() {
   const controller = useMemo(() => new DreamController(), []);
@@ -95,8 +136,29 @@ function App() {
     return AVATAR_STYLES.some(s => s.id === saved) ? saved : DEFAULT_STYLE;
   });
   const [vesper, setVesper] = useState(() => ({ guise: 'moth', spin: 0, resting: false, ...stored('sw.vesper', {}) }));
+  const [offline, setOffline] = useState(() => api.isOffline());
+  // The instant hand-written opening on offer at the door (a different one on each return)
+  const [opening, setOpening] = useState(() => nextOpening(browserStorage()));
+  // The device bookmark: what is saved (for the door's resume card) and this story's keep state:
+  // null (not offered yet) | 'offer' | 'saved' | 'declined' | 'failed' | 'erased'
+  const [bookmark, setBookmark] = useState(() => loadBookmark());
+  const [keepState, setKeepState] = useState(null);
   const engagedRef = useRef(false);
   const reducedMotion = prefersReducedMotion();
+  const installHint = useInstallHint(story ? story.entries.filter(e => e.kind === 'passage').length : 0);
+
+  useEffect(() => api.onOffline(setOffline), []);
+
+  // Once a reader has seen a consequence of their own choice, offer to keep the story (once per story)
+  useEffect(() => {
+    if (keepState === null && answeredMoves(story) >= 1) setKeepState('offer');
+  }, [story, keepState]);
+
+  // While kept, the bookmark follows every turn and every cast change
+  useEffect(() => {
+    if (keepState !== 'saved' || !story) return;
+    if (!saveBookmark({ story, cast })) setKeepState('failed');
+  }, [keepState, story, cast]);
 
   useEffect(() => {
     controller.start();
@@ -109,7 +171,7 @@ function App() {
   }, [controller, isLoading, phase]);
 
   useEffect(() => {
-    axios.get('/api/config')
+    api.get('/api/config')
       .then(({ data }) => {
         setConfig(data);
         setSettings(current => (current.systemPrompt ? current : { ...current, systemPrompt: data.defaultSystemPrompt }));
@@ -156,8 +218,9 @@ function App() {
     const sentSettings = requestSettings();
     const { sent, music, extras } = weaving();
     try {
-      const { data } = await axios.post('/api/story/start', { setup, settings: sentSettings, ...extras });
+      const { data } = await api.post('/api/story/start', { setup, settings: sentSettings, ...extras });
       forgetSent(sent);
+      setKeepState(null);
       const nextStory = { setup: { ...setup }, characters: data.characters, history: data.exchange, entries: [passageFrom(data, music)] };
       // The opening cast, plus anyone the storyteller introduced in the first scene
       setCast(applyTurn(castFromSetup(data.characters), { newCharacters: data.newCharacters }));
@@ -178,9 +241,71 @@ function App() {
     }
   };
 
+  // One tap from the door straight into a hand-written dilemma: no setup, no wait, no AI request
+  const startInstant = () => {
+    markOpening(browserStorage(), opening);
+    const nextStory = storyFromOpening(opening);
+    setStory(nextStory);
+    setCast(castFromSetup(nextStory.characters));
+    setSetup(current => ({ ...current, ...nextStory.setup, premise: current.premise }));
+    controller.setScale(scaleForSetup(nextStory.setup));
+    setSummonError('');
+    setLastRequest(null);
+    setKeepState(null);
+    setError('');
+    setPendingAction(null);
+    setFirstScene(null);
+    setPhase('story');
+    // The next visit offers a different dilemma
+    setOpening(nextOpening(browserStorage()));
+  };
+
+  const resumeStory = () => {
+    if (bookmark.status !== 'ok') return;
+    const saved = bookmark.bookmark;
+    setStory(saved.story);
+    setCast(saved.cast.length ? saved.cast : castFromSetup(saved.story.characters));
+    controller.setScale(scaleForSetup(saved.story.setup));
+    setSummonError('');
+    setLastRequest(null);
+    setKeepState('saved');
+    setError('');
+    setPendingAction(null);
+    setPhase('story');
+  };
+
+  const eraseSaved = () => {
+    eraseBookmark();
+    setBookmark(loadBookmark());
+    if (story) setKeepState('erased');
+  };
+
+  const keepStory = () => {
+    if (saveBookmark({ story, cast })) {
+      setKeepState('saved');
+    } else {
+      setKeepState('failed');
+    }
+  };
+
+  const rewind = (index) => {
+    if (isLoading) return;
+    setStory(current => rewindStory(current, index));
+    setPendingAction(null);
+    setError('');
+  };
+
   const continueStory = async (action) => {
     const text = (action || '').trim();
     if (!text || isLoading) return;
+    // The first choice at a hand-written dilemma is answered instantly, by hand
+    const authored = authoredStep(story, text);
+    if (authored) {
+      setStory(authored);
+      setPendingAction(null);
+      setError('');
+      return;
+    }
     setPendingAction(text);
     setError('');
     setIsLoading(true);
@@ -191,7 +316,7 @@ function App() {
     const { characters, changes, sentIds } = castForRequest(cast);
     if (changes.arriving.length || changes.departing.length) extras.cast = changes;
     try {
-      const { data } = await axios.post('/api/story/continue', {
+      const { data } = await api.post('/api/story/continue', {
         setup: story.setup,
         characters,
         history: story.history,
@@ -203,6 +328,8 @@ function App() {
       setCast(current => applyTurn(current, { sentIds, newCharacters: data.newCharacters }));
       setStory(current => ({
         ...current,
+        // After the first live turn, the hand-written dilemma is behind us
+        ...(current.opening ? { opening: { ...current.opening, step: 1 } } : {}),
         history: [...current.history, ...data.exchange],
         entries: [...current.entries, { kind: 'action', text }, passageFrom(data, music)]
       }));
@@ -220,7 +347,7 @@ function App() {
     setSummoning(true);
     setSummonError('');
     try {
-      const { data } = await axios.post('/api/cast/summon', {
+      const { data } = await api.post('/api/cast/summon', {
         count,
         variety,
         existing: cast.map(({ name, type, trait }) => ({ name, type, trait }))
@@ -250,6 +377,8 @@ function App() {
     setFirstScene(null);
     setPendingAction(null);
     setError('');
+    setKeepState(null);
+    setBookmark(loadBookmark());
     setPhase('setup');
   };
 
@@ -328,6 +457,16 @@ function App() {
         companionProps={companionProps}
         castOnStage={onStage(cast)}
         rosterProps={rosterProps}
+        onRewind={rewind}
+        offline={offline && !api.isStatic()}
+        keep={{
+          state: keepState,
+          onKeep: keepStory,
+          onDecline: () => setKeepState('declined'),
+          onErase: eraseSaved,
+          installHint,
+          showFeedback: answeredMoves(story) >= 2
+        }}
       />
     );
   } else {
@@ -345,6 +484,13 @@ function App() {
           settingsOpen={settingsOpen}
           reducedMotion={reducedMotion}
           covered={phase === 'crossing'}
+          opening={opening}
+          onInstant={startInstant}
+          bookmark={bookmark}
+          onResume={resumeStory}
+          onEraseBookmark={eraseSaved}
+          offline={offline}
+          staticEdition={api.isStatic()}
         />
         {phase === 'crossing' && (
           <Between

@@ -3,6 +3,7 @@
 import React, { useRef } from 'react';
 import DreamField from '../dream/DreamField';
 import { useDream } from '../dream/DreamContext';
+import { describeBookmark } from '../keep/bookmark';
 
 const BORROWED = [
   'be realistic', 'that is just how it is', 'people like you', 'stay in your lane', 'everyone knows',
@@ -21,9 +22,10 @@ const SLIDERS = [
 
 function Threshold({
   setup, onChange, onStart, isLoading, error, config, configError, onToggleSettings, settingsOpen, reducedMotion,
-  covered = false
+  covered = false, opening, onInstant, bookmark, onResume, onEraseBookmark, offline = false, staticEdition = false
 }) {
   const doorRef = useRef(null);
+  const premiseRef = useRef(null);
   const controller = useDream();
 
   // The other side is already moving: your cursor stirs the water through the doorway
@@ -41,9 +43,26 @@ function Threshold({
     onStart(rect && rect.width ? rect : null);
   };
 
-  const storyteller = config
-    ? `${config.provider}${config.model ? ` \u00b7 ${config.model}` : ''}`
-    : null;
+  // The free storytellers get a plain-language line; a real model shows its id for prompt tinkerers
+  const free = !config || ['mock', 'local'].includes(config.provider);
+  let storyteller = null;
+  if (staticEdition) {
+    storyteller = <>Free web edition: the built-in storyteller plays entirely in your browser. No account, nothing uploaded.</>;
+  } else if (offline) {
+    storyteller = <>The story server is out of reach, so the built-in storyteller is writing for you, free, on this device.</>;
+  } else if (config && free) {
+    storyteller = <>Storyteller: <strong>the built-in free storyteller</strong> (no account, no AI key needed)</>;
+  } else if (config) {
+    storyteller = <>Storyteller: <strong>{config.provider}{config.model ? ` \u00b7 ${config.model}` : ''}</strong></>;
+  }
+
+  const writeOwn = (event) => {
+    event.preventDefault();
+    doorRef.current?.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    premiseRef.current?.focus({ preventScroll: true });
+  };
+
+  const saved = bookmark?.status === 'ok' ? describeBookmark(bookmark.bookmark) : null;
 
   // While the Between screen covers the door, keep keyboard and screen readers out of it
   const coveredProps = covered ? { 'aria-hidden': true, inert: '' } : {};
@@ -67,12 +86,40 @@ function Threshold({
           Everything out here was written for you. Step through the door, choose who comes with you,
           and decide what happens next, one turn at a time.
         </p>
-        {storyteller && (
-          <p className="threshold__teller">
-            Storyteller: <strong>{storyteller}</strong>
-            {config.provider === 'mock' && <> (free practice mode, no AI key needed)</>}
+
+        {saved && (
+          <section className="resume" data-journey="resume" aria-labelledby="resume-title">
+            <p className="resume__kicker">Kept on this device</p>
+            <h2 id="resume-title" className="resume__title">{saved.title}</h2>
+            <p className="resume__meta">
+              {saved.passages === 1 ? '1 passage' : `${saved.passages} passages`}{saved.saved ? ` \u00b7 saved ${saved.saved}` : ''}
+            </p>
+            <div className="resume__actions">
+              <button type="button" className="instant-button" onClick={onResume}>Pick up where you left off</button>
+              <button type="button" className="text-button text-button--light" onClick={onEraseBookmark}>Erase it</button>
+            </div>
+          </section>
+        )}
+        {bookmark?.status === 'corrupt' && (
+          <p className="notice">
+            A story kept on this device could not be read.{' '}
+            <button type="button" className="text-button text-button--light" onClick={onEraseBookmark}>Erase it</button>
           </p>
         )}
+
+        {opening && onInstant && (
+          <section className="instant" aria-labelledby="instant-title">
+            <p className="instant__kicker">{saved ? 'Or a new dilemma' : 'Tonight\u2019s dilemma'}</p>
+            <h2 id="instant-title" className="instant__title">{opening.title}</h2>
+            <p className="instant__hook">{opening.hook}</p>
+            <button type="button" className="instant-button" data-journey="instant" onClick={onInstant} disabled={isLoading}>
+              Begin a dream now
+            </button>
+            <a className="instant__own" href="#door-title" onClick={writeOwn}>or write your own beginning</a>
+          </section>
+        )}
+
+        {storyteller && <p className="threshold__teller">{storyteller}</p>}
         {config?.configError && <p className="notice" role="alert">{config.configError}</p>}
         {configError && <p className="notice" role="alert">{configError}</p>}
       </section>
@@ -85,6 +132,7 @@ function Threshold({
           <label className="field field--premise">
             <span className="field__label">Where does it begin?</span>
             <textarea
+              ref={premiseRef}
               rows={3}
               maxLength={500}
               value={setup.premise}

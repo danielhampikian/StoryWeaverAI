@@ -17,8 +17,8 @@
   --alert-bg: #fff1e6;
   --alert-line: #c25400;
   --alert-ink: #4a1c00;
-  --display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
-  --prose: 'Literata', Georgia, 'Times New Roman', serif;
+  --display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --prose: 'Literata Variable', 'Literata', Georgia, 'Times New Roman', serif;
   --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }

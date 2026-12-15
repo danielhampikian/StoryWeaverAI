@@ -3,7 +3,12 @@
 ## Overview
 StoryWeaverAI is an interactive storytelling app: you step through a door, choose a premise and who comes with you, and then write the story together with an AI, one turn at a time. It uses free AI models through [OpenRouter](https://openrouter.ai) by default, has a React frontend and a Node.js (Express) backend, and includes a prompt playground so you can experiment with how the storyteller is instructed.
 
+**Play it now:** https://danielhampikian.github.io/StoryWeaverAI/ is the free, template-driven web edition. It runs entirely in your browser (no account, no server, no AI key), using the hand-written openings and the built-in storyteller. It's a web page, not a native app install. StoryWeaverAI is an individual developer's game made with AI.
+
 ### Features
+- **Start in one tap**: a hand-written dilemma (a named character, three choices, an explicit consequence) is ready on the first screen. Press **Begin a dream now** and your first choice lands instantly; set up your own story whenever you like
+- **Rewind**: any move you made can be rewound to try another path
+- **Keep it on this device (opt-in)**: after you've seen what a choice did, you're asked once whether to keep the story in this browser. Next visit, **Pick up where you left off** or **Erase it**. Nothing is stored until you say yes, nothing leaves the device, and the game still plays if storage is blocked
 - Turn-by-turn interactive stories: pick one of three suggested choices or type your own move
 - **Vesper**, a dream-world companion who talks with you while the storyteller writes. Answer her questions and your details ("threads") get woven into the next scene
 - **A living cast with hand-drawn-by-code portraits**: every character, including ones the story introduces on the fly, gets a little portrait generated on your device (no image AI, no extra requests). Give anyone a new look, write them out, summon more companions of any variety, change Vesper's guise, or switch the whole cast between four art styles
@@ -30,7 +35,7 @@ npm start       # serves the app and the API on PORT (default 5000)
 ```
 Open http://localhost:5000. Any path that isn't `/api/...` gets the React app, so reloads and deep links work.
 
-**Security:** in production the server sends strict security headers (via helmet), including a Content-Security-Policy that only allows this site plus Google Fonts; the React build's inline startup script is allowed by its exact hash. Story, continue and narrator requests are rate limited per visitor (12 per minute and 200 per day by default) so a stranger can't burn through your free AI quota, and other API calls get a looser flood limit. Tune them with `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` and `RATE_LIMIT_API_PER_MINUTE` (see `node-server/.env.example`). Behind a proxy such as Heroku, `TRUST_PROXY=1` (the production default) lets the limits see real visitor addresses. Request bodies are size-capped (1 MB) and validated, and provider errors reach the reader as friendly messages without leaking keys or stack traces.
+**Security:** in production the server sends strict security headers (via helmet), including a Content-Security-Policy that only allows this site (the fonts are self-hosted); the React build's inline startup script is allowed by its exact hash. Story, continue and narrator requests are rate limited per visitor (12 per minute and 200 per day by default) so a stranger can't burn through your free AI quota, and other API calls get a looser flood limit. Tune them with `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY` and `RATE_LIMIT_API_PER_MINUTE` (see `node-server/.env.example`). Behind a proxy such as Heroku, `TRUST_PROXY=1` (the production default) lets the limits see real visitor addresses. Request bodies are size-capped (1 MB) and validated, and provider errors reach the reader as friendly messages without leaking keys or stack traces.
 
 **Deploying (e.g. Heroku):** the root `package.json` and `Procfile` are set up for it. Create the app, set the config vars (`AI_PROVIDER=openrouter` and `OPENROUTER_API_KEY`, see below), and push. Heroku runs `heroku-postbuild` (the build above) and then `npm start`. Any Node host works the same way: run `npm run build`, then `npm start`, and set `PORT` and the provider variables in its environment instead of a `.env` file.
 
@@ -41,10 +46,22 @@ Open http://localhost:5000. Any path that isn't `/api/...` gets the React app, s
 
 The default model is a free one (`google/gemma-4-31b-it:free`). When a free model is busy, the server automatically tries the fallback models listed in `OPENROUTER_FALLBACK_MODELS`, and the passage shows which model actually answered. A model that answered "busy" (or "not found") rests for a minute or so, and later requests go to the models that are answering first, so you don't spend requests re-hitting the same wall. Free accounts get about 20 requests per minute and 50 requests per day (1000 per day after buying $10 of credits); the app shows a clear message when you hit a limit. You can change the model in `.env` (`OPENROUTER_MODEL`) or per turn in the Prompt settings panel; any model id ending in `:free` from [openrouter.ai/models](https://openrouter.ai/models) works.
 
+### Free web edition (no server)
+`npm run build:static` in `client/` builds `client/build-static/`, a self-contained copy of the game that needs no server or key: the story engine (the same mock storyteller, prompts and character tables as the server, copied in by `scripts/sync-engine.js`) runs in the browser. It makes no `/api` or third-party requests.
+- All asset paths are relative, so it works at any subpath (it is deployed at `/StoryWeaverAI/` on GitHub Pages). There is no service worker.
+- Hashed files under `static/` can be cached forever; don't long-cache `index.html`, `manifest.json` or `asset-manifest.json`.
+- The fonts (Bricolage Grotesque and Literata) are self-hosted under the SIL Open Font License; the build copies their licenses to `licenses/` and writes `CREDITS.txt`. Keep both when you redeploy.
+- To try it locally, serve the folder with any static file server, e.g. `npx serve client/build-static`.
+
+### Privacy and feedback
+- The bookmark is one slot in this browser's `localStorage` (keys start with `sw.`). **Erase it** removes it; on a shared phone, decline the offer or erase when you're done.
+- After your second move there's an optional link to the public feedback thread ([#6](https://github.com/danielhampikian/StoryWeaverAI/issues/6)). It's a plain link: no story text, choices or settings are attached, and the app has no analytics.
+- On phones that support it, a small **Add to home screen** hint appears after you've played a little; dismissing it is remembered.
+
 ### How to play
-1. On the first screen, write where the story begins (or leave it blank to be surprised) and set **Companions**, **Strangeness** (creativity, which also sets the temperature) and **Emotional weather**.
-2. Press **Cross the threshold**. While the storyteller writes the opening scene you're in the Between: touch the water to make it sing, and talk to Vesper. When the scene is ready, step in (if you were busy, it waits for you behind an **Enter the scene** button).
-3. Click a choice, or write your own move and press **Step forward** (Enter also works; Shift+Enter adds a new line).
+1. On the first screen, press **Begin a dream now** to jump into tonight's dilemma, or **write your own beginning**: say where the story begins (or leave it blank to be surprised) and set **Companions**, **Strangeness** (creativity, which also sets the temperature) and **Emotional weather**.
+2. If you wrote your own, press **Cross the threshold**. While the storyteller writes the opening scene you're in the Between: touch the water to make it sing, and talk to Vesper. When the scene is ready, step in (if you were busy, it waits for you behind an **Enter the scene** button).
+3. Click a choice, or write your own move and press **Step forward** (Enter also works; Shift+Enter adds a new line). **Rewind · try another path** under any of your moves takes the story back to just before it.
 4. Use **Copy** or **Download .txt** to keep your story, and **New story** to start again.
 
 ### Vesper and the Loom
@@ -64,6 +81,10 @@ The row of portraits under the story title is your cast. Vesper comes first, the
 - **Prompts (`node-server/prompts.js`)**: every piece of text the AI sees lives here. It holds the default system prompt, the opening and continuation instructions, how threads and loop moods are phrased for the storyteller, Vesper's persona, and the parser that pulls the suggested choices out of a reply. Edit this file to change the storyteller's voice.
 - **Providers (`node-server/providers/`)**: one small module per AI service with the same `generateStory` interface. OpenRouter, Hugging Face, Ollama, OpenAI and other OpenAI-compatible services share one chat-completions client. On OpenRouter, when a free model is rate limited or down, the next model in `OPENROUTER_FALLBACK_MODELS` is tried. The mock provider writes template stories offline.
 - **Client (`client/src/`)**: `App.js` is the state machine (door → Between → story) and holds the story history, which it sends with each request so the server stays stateless.
+- **First play (`client/src/opening/`, `keep/`, `engine/`)**:
+  - `openings.js` holds the hand-written dilemmas. Each has three choices with an authored consequence, so the first turn is instant and free; later turns go to the storyteller. Each opening and consequence also carries a few *motifs* (the bell, the great lamp…) that ride along in `setup.motifs`, so the storyteller keeps returning to the opening's world instead of drifting into generic scenes.
+  - `keep/bookmark.js` is the opt-in, versioned bookmark (it validates what it reads and survives blocked storage); `install.js` and `KeepCards.js` are the install hint and the feedback link.
+  - `engine/api.js` sends requests to the server, or, in the static edition or when the server can't be reached, to `localEngine.js`, which runs the same story routes in the browser.
 - **Client dream pieces**:
   - `dream/` holds the shared `FlowField` (where the swirls are and how strong) and `DreamField`, which renders it as a WebGL fluid simulation. It falls back to 2D canvas glows, or to a still frame with reduced motion.
   - `loom/` holds the scales and loop recorder (`loom.js`), the Web Audio synth (`loomEngine.js`), and `dreamController.js`, which couples sound and water both ways: notes stir the fluid, swirling water makes notes shimmer, the fluid's energy swells a drone, and the music's loudness pulses the field.
